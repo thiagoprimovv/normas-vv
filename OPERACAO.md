@@ -56,6 +56,8 @@ Adapte [a rota do MCP no Traefik](traefik.mcp.exemplo.yaml) para o mesmo domíni
 
 Teste com `python verificar_mcp.py --url https://exemplo.org/normas-vv/mcp` a partir de outro computador com as dependências de `requirements.txt`. Para testar o transporte HTTP localmente, execute `python servidor.py --http` com o banco na mesma pasta e use o endereço `http://127.0.0.1:8081/normas-vv/mcp`.
 
+Quando o navegador pede HTML ao abrir o endereço MCP, o serviço devolve um redirecionamento temporário para a seção `#ia` do site. Em outra implantação, ajuste `SITE` em `servidor.py` e o endereço no guia. O teste de abertura no navegador verifica o guia. Use o cliente MCP para testar as ferramentas.
+
 ## Verificar e recuperar
 
 ```sh

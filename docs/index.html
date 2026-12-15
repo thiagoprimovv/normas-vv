@@ -49,8 +49,13 @@ input[type=radio]{accent-color:#f9c95f;height:17px;width:17px;margin:0}
 .atalhos a{color:#ffda90}
 #ia{padding-bottom:12px}
 #ia p{font:inherit;max-width:84ch;padding:6px 0}
-#ia code{font-size:15px;overflow-wrap:anywhere}
-#ia .mais{margin:5px 0;font-size:15px}
+#ia .partilha{background:white;border:1px solid var(--linha);padding:12px 16px;border-radius:8px;margin:10px 0}
+#ia code{font-size:15px;overflow-wrap:anywhere;user-select:all}
+#ia .mais{margin:0;font-size:15px;background:var(--mar);color:white}
+#ia h3{font-family:inherit;font-size:18px;line-height:1.35;font-weight:bold;margin-top:16px}
+#ia ol{padding-left:25px;max-width:84ch;margin:8px 0}
+#ia li{background:transparent;border:0;padding:0 0 0 3px;margin:5px 0}
+#ia li::marker{font-weight:bold;color:#006865}
 #ia blockquote{max-width:72ch;margin:12px 0;padding:6px 16px;border-left:3px solid #69a9a4}
 .barra{margin:25px 0 15px}
 .barra h2{font-size:21px;font-weight:650}
@@ -137,11 +142,21 @@ footer a{display:inline-block;margin-right:1.2em}
 <p>As contagens incluem atos revogados e cadastros marcados como inexistentes. Para portarias e atos em revisão, consulte a ficha municipal. A pesquisa por palavras cobre as ementas e os textos disponíveis nesta edição.</p>
 </details>
 <details id="ia">
-<summary>Como consultar a legislação com um assistente de IA</summary>
-<p>Para pesquisar neste site, basta digitar o assunto na caixa acima. Se o seu assistente aceita servidores MCP remotos, adicione uma conexão chamada <strong>Normas de Vila Velha</strong>, escolha <strong>Streamable HTTP</strong> e selecione a opção sem autenticação.</p>
+<summary>Como conectar o Normas VV ao ChatGPT ou a outro assistente</summary>
+<p>O endereço MCP serve para configurar a conexão. Copie o endereço abaixo ou <a href="#q">pesquise diretamente no site</a> sem instalar nada.</p>
 <div class="partilha"><code id="endpoint">https://y2ctrp.easypanel.host/normas-vv/mcp</code><button type="button" id="copiar-mcp" class="mais">Copiar endereço MCP</button><span id="copiado-mcp" role="status"></span></div>
-<p>Depois de conectar, experimente fazer esta pergunta.</p>
-<blockquote>Quais normas de Vila Velha tratam de transporte coletivo? Encontre os artigos, informe a situação cadastrada e inclua os links oficiais.</blockquote>
+<h3>No ChatGPT pelo navegador do computador</h3>
+<p>Se o ZIP aparecer como “Somente desktop”, use a conexão direta. Para isso, sua conta precisa permitir servidores MCP personalizados.</p>
+<ol>
+<li>Abra <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">Plugins no ChatGPT</a>. Clique em <strong>+</strong> e escolha <strong>Adicionar servidor MCP personalizado</strong> (Add custom MCP server).</li>
+<li>Use o nome <strong>Normas VV</strong>. Em <strong>Conexão</strong>, cole o endereço copiado e selecione <strong>Sem autenticação</strong>.</li>
+<li>Leia o aviso. Se concordar, escolha <strong>Criar como plugin</strong>. Confira as quatro ferramentas de consulta e instale o plugin.</li>
+<li>Abra uma conversa nova, digite <strong>@</strong> e selecione <strong>Normas VV</strong>.</li>
+</ol>
+<p>Se a opção não aparecer, consulte a <a href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt" target="_blank" rel="noopener noreferrer">ajuda da OpenAI</a>. Em outros aplicativos compatíveis, escolha <strong>Streamable HTTP</strong> sem autenticação.</p>
+<h3>Teste a conexão</h3>
+<blockquote>Consulte o Normas VV. Em qual artigo da Lei Complementar 128/2026 de Vila Velha aparece “transporte coletivo”? Mostre o trecho e a fonte oficial.</blockquote>
+<p>Confira se a resposta inclui o art. 41. <a href="?q=transporte+coletivo&amp;campo=corpo&amp;tipo=4&amp;ano=2026">Comparar com a pesquisa no site</a>.</p>
 <p class="aviso">Conector público, apenas para leitura. Use termos de pesquisa sem dados pessoais. Confira a resposta na fonte municipal. Portarias e atos em revisão têm apenas dados de identificação e acesso à ficha.</p>
 </details>
 <div class="barra">

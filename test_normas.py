@@ -18,6 +18,7 @@ import api
 import busca
 import coleta
 import digitalizados
+import servidor
 import textos
 from publicar import gerar
 
@@ -56,7 +57,7 @@ class TestIndice(unittest.TestCase):
             db.execute("INSERT INTO indice VALUES(?,?,?,?)", (tipo, 1, "[2025]", coleta.agora()))
         corpo = zlib.compress(
             json.dumps(
-                [dict(artigo="57", texto="Dispõe sobre poda de árvores.", repetido=False)]
+                [{"artigo": "57", "texto": "Dispõe sobre poda de árvores.", "repetido": False}]
             ).encode()
         )
         db.execute(
@@ -101,7 +102,7 @@ class TestIndice(unittest.TestCase):
     def test_parametros(self):
         with self.assertRaises(sqlite3.OperationalError):
             self.db.execute("DELETE FROM normas")
-        for p in (dict(frase="*"), dict(inicio=-1), dict(frase="x" * 181), dict(campo="corpo;")):
+        for p in ({"frase": "*"}, {"inicio": -1}, {"frase": "x" * 181}, {"campo": "corpo;"}):
             with self.assertRaises(ValueError):
                 busca.consultar(self.db, **p)
         self.assertFalse(busca.consultar(self.db, 'x" OR "arvores')["resultados"])
@@ -170,6 +171,41 @@ class TestIndice(unittest.TestCase):
             self.assertEqual(404, cliente.get(url + "coleta.db").status_code)
             self.assertEqual(400, cliente.get(url + "pesquisa?ano=erro").status_code)
             self.assertEqual(self.saida.read_bytes(), cliente.get(url + "normas.sqlite3").content)
+
+
+class TestMCP(unittest.TestCase):
+    def test_guia_e_protocolo(self):
+        rota = servidor.ROTA
+        html = {"Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"}
+        with TestClient(
+            servidor.criar_app_http(), base_url="https://localhost", follow_redirects=False
+        ) as cliente:
+            for metodo in ("GET", "HEAD"):
+                resposta = cliente.request(metodo, rota + "?ignorar=1", headers=html)
+                self.assertEqual(resposta.status_code, 307)
+                self.assertEqual(resposta.headers["location"], servidor.SITE + "#ia")
+                self.assertEqual(resposta.headers["cache-control"], "no-store")
+                self.assertEqual(resposta.headers["vary"], "Accept")
+            self.assertEqual(cliente.get("/outra", headers=html).status_code, 404)
+            for headers in (
+                {"Accept": "application/json"},
+                {"Accept": "*/*"},
+                {**html, "MCP-Protocol-Version": "2025-06-18"},
+            ):
+                self.assertEqual(cliente.get(rota, headers=headers).status_code, 406)
+            # A origem de teste é recusada pelo SDK antes que um fluxo SSE fique aberto.
+            sse = {"Accept": "text/html,text/event-stream", "Origin": "https://example.org"}
+            self.assertEqual(cliente.get(rota, headers=sse).status_code, 403)
+            resposta = cliente.post(
+                rota,
+                headers={"Accept": "text/html,application/json,text/event-stream"},
+                json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+            )
+            self.assertEqual(resposta.status_code, 200)
+            self.assertEqual(
+                {f["name"] for f in resposta.json()["result"]["tools"]},
+                {"consultar_cobertura", "listar_normas", "buscar_trecho", "ler_artigo"},
+            )
 
 
 if __name__ == "__main__":

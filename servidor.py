@@ -10,15 +10,19 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 from pydantic import Field
+from starlette.datastructures import Headers
+from starlette.responses import RedirectResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from busca import BANCO, abrir, cobertura, consultar
 
 ARQUIVO = Path(os.getenv("NORMAS_SQLITE", str(BANCO)))
 DOMINIO = os.getenv("MCP_DOMINIO", "localhost")
 ROTA = "/normas-vv/mcp"
+SITE = "https://thiagoprimovv.github.io/normas-vv/"
 mcp = FastMCP(
     "Normas de Vila Velha",
-    website_url="https://thiagoprimovv.github.io/normas-vv/",
+    website_url=SITE,
     instructions="Pesquise a legislação municipal de Vila Velha, ES, sobre qualquer assunto. "
     "Use termos curtos e tente sinônimos em consultas separadas. Consulte a cobertura e a data do índice. "
     "Cite o número, o artigo ou a página e a fonte oficial. "
@@ -116,6 +120,34 @@ def ler_artigo(
         return {"ocorrencias": resultados}
 
 
+def criar_app_http() -> ASGIApp:
+    """Mostra o guia ao abrir o endereço no navegador. O SDK atende o protocolo MCP."""
+    transporte = mcp.streamable_http_app()
+
+    async def atender(scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["path"] == ROTA and scope["method"] in ("GET", "HEAD"):
+            headers = Headers(scope=scope)
+            formatos = {
+                item.partition(";")[0].strip().lower()
+                for valor in headers.getlist("accept")
+                for item in valor.split(",")
+            }
+            if (
+                "text/html" in formatos
+                and not formatos.intersection({"text/event-stream", "application/json"})
+                and "mcp-protocol-version" not in headers
+                and "mcp-session-id" not in headers
+            ):
+                guia = RedirectResponse(
+                    SITE + "#ia", headers={"Vary": "Accept", "Cache-Control": "no-store"}
+                )
+                await guia(scope, receive, send)
+                return
+        await transporte(scope, receive, send)
+
+    return atender
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--http", action="store_true")
@@ -123,7 +155,7 @@ if __name__ == "__main__":
         import uvicorn
 
         uvicorn.run(
-            mcp.streamable_http_app(),
+            criar_app_http(),
             host="127.0.0.1" if DOMINIO == "localhost" else "0.0.0.0",
             port=8081,
             limit_concurrency=16,

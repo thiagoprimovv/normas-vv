@@ -61,13 +61,22 @@ A cada dez minutos o serviço verifica pendências e publica uma nova cópia qua
 
 ## Conector MCP público
 
-Em um cliente compatível com MCP remoto, adicione **Normas de Vila Velha** com transporte **Streamable HTTP** e sem autenticação. Copie este endereço para o campo de servidor MCP.
+Ao abrir o endereço MCP em um navegador, você verá o [guia de conexão](https://thiagoprimovv.github.io/normas-vv/#ia). Para conectar o assistente, copie o endereço abaixo ou use **Copiar endereço MCP** no guia. Em aplicativos que pedem o transporte, selecione **Streamable HTTP**.
 
 ```text
 https://y2ctrp.easypanel.host/normas-vv/mcp
 ```
 
-O conector consulta a mesma edição pública do site e só oferece operações de leitura. Para pesquisar diretamente em um navegador, use a [página de consulta](https://thiagoprimovv.github.io/normas-vv/). Evite incluir dados pessoais ou documentos internos em consultas ao serviço público.
+### No ChatGPT pelo navegador do computador
+
+Se o ZIP aparecer como “Somente desktop”, cadastre a conexão direta. A disponibilidade depende da conta e das permissões do espaço de trabalho.
+
+1. Abra [Plugins no ChatGPT](https://chatgpt.com/plugins), clique em **+** e escolha **Adicionar servidor MCP personalizado** (*Add custom MCP server*).
+2. Informe o nome **Normas VV**. Em **Conexão**, cole o endereço acima e selecione **Sem autenticação**.
+3. Leia o aviso e, se concordar, escolha **Criar como plugin**. Confira as quatro ferramentas abaixo e instale o plugin.
+4. Abra uma nova conversa, digite **@** e selecione **Normas VV**. Para testar, pergunte em qual artigo da Lei Complementar 128/2026 aparece “transporte coletivo”. Verifique se o resultado inclui o [art. 41](https://thiagoprimovv.github.io/normas-vv/?q=transporte+coletivo&campo=corpo&tipo=4&ano=2026).
+
+Consulte o [guia da OpenAI](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) para conferir as permissões e o processo de conexão. O conector consulta a mesma edição pública do site e só oferece operações de leitura. Para pesquisar diretamente em um navegador, use a [página de consulta](https://thiagoprimovv.github.io/normas-vv/). Evite incluir dados pessoais ou documentos internos em consultas ao serviço público.
 
 Uma pergunta para testar após conectar
 
