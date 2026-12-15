@@ -1,1 +1,78 @@
-# normas-vv
+# Normas de Vila Velha
+
+[Pesquisar normas](https://thiagoprimovv.github.io/normas-vv/) · [Cobertura atual](https://y2ctrp.easypanel.host/normas-vv/cobertura) · [Baixar SQLite](https://y2ctrp.easypanel.host/normas-vv/normas.sqlite3) · [SHA-256](https://y2ctrp.easypanel.host/normas-vv/normas.sha256)
+
+Busca independente na legislação de Vila Velha, ES. A fonte é o [portal municipal de legislação](https://legislacao.vilavelha.es.gov.br/legislacao/consulta-tipo.aspx). Confira a redação, as alterações e a vigência na fonte oficial. A página mostra o horário da versão pesquisada e distingue o número de fichas, de ementas e de atos com texto disponível.
+
+## Como pesquisar
+
+- Em **Tudo**, use `4.999/2010` ou `11-A/1997` para buscar uma norma pelo número. Para encontrar citações do número, escolha **Texto da norma**.
+- Use **Ementa** para procurar um assunto na descrição do ato. Em **Texto da norma**, tente `poda de árvores`. A [Lei Ordinária 4.999/2010](https://legislacao.vilavelha.es.gov.br/legislacao/norma.aspx?id=8509) contém essa expressão no art. 57.
+- A busca por frase ignora acentos e procura palavras consecutivas dentro de uma ementa ou de um bloco. Cada ocorrência retornada é um bloco, mesmo quando a frase se repete nele.
+- O filtro de situação reproduz o cadastro municipal. O acervo inclui atos revogados e fichas que o Município marca como inexistentes.
+
+## Cobertura
+
+O índice por espécie consultado em 15/12/2026 indicou **52.815 fichas**. As leis, emendas e decretos somaram **23.279**. Consulte o quadro de cobertura no site para ver os números de cada edição da base.
+
+| Código | Espécie | Fichas no portal em 15/12/2026 |
+| ---: | --- | ---: |
+| 1 | Lei Ordinária | 7.639 |
+| 2 | Lei Orgânica | 1 |
+| 3 | Emenda à Lei Orgânica | 66 |
+| 4 | Lei Complementar | 128 |
+| 6 | Decreto | 15.445 |
+| 9 | Portaria | 29.536 |
+
+A primeira etapa prioriza as ementas e os textos das leis e dos decretos. Para portarias e atos sujeitos a revisão, a cópia pública conserva a identificação, a situação e o link da ficha. O filtro preventivo pode reter atos de caráter geral e deixar passar casos que exijam revisão humana. Para comunicar uma correção, informe o ID da ficha no repositório e evite reproduzir dados pessoais.
+
+Quando disponível, o coletor usa o HTML compilado, seguido do HTML completo e do documento original. A extração pode omitir anexos, tabelas, preâmbulos e imagens. Trechos riscados, remissões, numeração repetida e transcrições de outras leis exigem conferência. Um bloco pode ser um artigo, uma página ou texto sem divisão confiável. O reconhecimento óptico (OCR) pode trocar palavras, números e sinais. **Uma busca sem resultado não prova que uma regra inexiste.**
+
+| Estado da ficha | Interpretação |
+| --- | --- |
+| `pronto` | Há texto indexado. A classificação não certifica a integralidade jurídica. |
+| `parcial` | Parte das páginas tem texto utilizável. |
+| `fila` | Texto aguardando leitura. |
+| `ocr` | Digitalização pendente ou leitura inconclusiva. |
+| `sem_arquivo` | A listagem e a ficha não ofereceram um documento utilizável. |
+| `erro` | Leitura em nova tentativa com intervalo crescente. |
+| `revisao` | Publicação limitada aos dados da ficha. |
+
+## Atualização
+
+Às **5h30 de Brasília**, a VPS lê o índice, os anos recentes e uma parcela do histórico. Os anos anteriores entram em rodízio de até 14 dias. Quando a contagem de uma espécie diverge, o coletor confere os outros anos e pode consultar a listagem geral. A marca `ano=0` identifica fichas retornadas apenas na lista sem filtro anual. Mudanças na ficha entram na fila de leitura. Uma parte dos documentos é relida por dia em ciclo de 30 dias para detectar alterações de conteúdo no mesmo endereço.
+
+A cada dez minutos o serviço verifica pendências e publica uma nova cópia quando há mudanças. O processo confronta as contagens por espécie com a fonte, valida chaves, integridade do SQLite e o índice FTS5. Em caso de falha na validação, conserva a última cópia publicada. O site lê a versão publicada na VPS. O GitHub armazena o código e a página. O banco disponível no link de download acompanha a publicação da VPS. Cópias baixadas permanecem na versão registrada em `cobertura`.
+
+## API de leitura
+
+| Exemplo | Resultado |
+| --- | --- |
+| [Cobertura](https://y2ctrp.easypanel.host/normas-vv/cobertura) | Horários, totais e pendências por espécie |
+| [Pesquisar uma frase](https://y2ctrp.easypanel.host/normas-vv/pesquisa?campo=corpo&q=poda%20de%20arvores) | Excertos de artigos ou páginas |
+| [Buscar por número](https://y2ctrp.easypanel.host/normas-vv/pesquisa?q=4999%2F2010) | Identificação, situação e fonte |
+| [Filtrar decretos](https://y2ctrp.easypanel.host/normas-vv/pesquisa?tipo=6&ano=2025) | Fichas por espécie e ano |
+
+A rota `pesquisa` aceita `q`, `campo` (`todos`, `ementa`, `corpo`), `tipo`, `ano`, `situacao`, `id_norma` e `inicio`. Cada página traz até 12 itens. Passe o valor de `proximo_inicio` à próxima chamada até receber `null`. Para ler um bloco, use `trechos/{id_trecho}` com `gerado` da pesquisa codificado na URL e `inicio` em caracteres. Ao receber HTTP 409, repita a pesquisa na nova versão. Os IDs de blocos são locais à edição. Use o ID da norma e a URL oficial para referência permanente. Para processamento em lote, prefira baixar o SQLite.
+
+## SQLite e MCP local
+
+Baixe o banco no início desta página e confira o SHA-256. A tabela `normas` guarda metadados, links e o hash do documento de origem quando há texto. A tabela `trechos` guarda os blocos. A busca requer SQLite com FTS5.
+
+```sql
+SELECT r.titulo, r.artigo, r.ficha,
+       snippet(pesquisa, 3, '[', ']', ' … ', 32) AS trecho
+FROM pesquisa JOIN resultados AS r ON r.linha = pesquisa.rowid
+WHERE pesquisa MATCH 'corpo : "poda de arvores"';
+```
+
+Para usar o MCP, coloque `normas.sqlite3` junto a `servidor.py`. Em um ambiente virtual com Python 3.11 ou superior, execute `python -m pip install -r requirements.txt`. No cliente MCP, use o caminho absoluto do Python desse ambiente como comando e o caminho de `servidor.py` como argumento. O transporte é `stdio` e o banco é aberto somente para leitura.
+
+| Ferramenta | Exemplo |
+| --- | --- |
+| `consultar_cobertura` | `{}` |
+| `listar_normas` | `{"tipo":6,"ano":2025}` |
+| `buscar_trecho` | `{"frase":"poda de árvores","campo":"corpo"}` |
+| `ler_artigo` | `{"id_norma":8509,"artigo":"57"}` |
+
+Veja as [instruções de operação](OPERACAO.md) para reproduzir a coleta. Os testes locais rodam com `python -m unittest -v` e usam dados sintéticos. O [piloto de oito normas](https://github.com/thiagoprimovv/normas-vila-velha) continua separado.

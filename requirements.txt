@@ -1,0 +1,6 @@
+lxml>=6.0,<7
+requests>=2.32,<3
+mcp>=1.30,<2
+pypdf>=6,<7
+uvicorn>=0.35,<1
+starlette>=0.47,<1

@@ -1,0 +1,11 @@
+.amostra/
+__pycache__/
+*.sqlite3
+*.zip
+*.tmp
+.venv/
+dados/
+publico/
+*.db*
+*.part
+.env

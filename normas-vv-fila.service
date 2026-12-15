@@ -1,0 +1,10 @@
+[Unit]
+Description=Retomada de textos, OCR e publicação validada de Vila Velha
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/normas-vv/app/rotina.py
+TimeoutStartSec=3h

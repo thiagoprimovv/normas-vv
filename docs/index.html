@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Normas de Vila Velha · Pesquisa de legislação municipal</title>
+<style>
+*{box-sizing:border-box}
+:root{--mar:#0c4046;--texto:#16373c;--fraco:#496669;--linha:#d5ded9;--fundo:#f6f7f3;--acento:#f6c865}
+body{margin:0;color:var(--texto);background:var(--fundo);font:17px/1.55 "Source Sans 3",Arial,sans-serif}
+.limite{width:min(1090px,92%);margin:auto}
+header{background:var(--mar);color:#fff;padding:27px 0 36px}
+.topo,.barra,.links,.meta,.resumo,.filtros{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.topo,.barra{justify-content:space-between}
+.topo{border-bottom:1px solid #ffffff38;padding-bottom:18px;color:#deefea;font-size:14px}
+.marca{display:flex;align-items:center;gap:10px;font-weight:bold;letter-spacing:.13em;text-transform:uppercase}
+.livro{width:23px;height:19px;border:2px solid var(--acento);border-radius:2px 5px 5px 2px;position:relative}
+.livro:before{content:"";position:absolute;left:4px;height:100%;border-left:2px solid var(--acento)}
+h1,h2,h3,p{margin:0}
+h1{font:normal clamp(35px,5.6vw,58px)/1.14 "Source Serif 4",Georgia,serif;letter-spacing:-.026em;margin:26px 0 11px}
+.sub{color:#d0e6e2;margin:0 0 23px;max-width:74ch}
+input,select,button{font:inherit;color:inherit}
+button,select,summary{cursor:pointer}
+select,button{border-radius:6px;padding:9px 13px}
+button{border:0}
+:focus-visible{outline:3px solid #b07b20;outline-offset:3px}
+header :focus-visible{outline-color:#ffdf97}
+.pesquisa{display:flex;align-items:center;background:white;padding:6px;border-radius:10px;gap:6px}
+input[type=search]{border:0;border-radius:6px;min-width:0;flex:1;padding:10px 12px;color:var(--texto);background:white}
+input[type=search]::placeholder{color:#60787a}
+.pesquisa button{background:var(--acento);color:#15393e;padding:11px 27px;font-weight:bold}
+.filtros{margin-top:17px;gap:21px}
+label{display:flex;align-items:center;gap:7px;font-size:15px}
+input[type=radio]{accent-color:#f9c95f;height:17px;width:17px;margin:0}
+.exemplos{display:flex;gap:6px 18px;align-items:baseline;flex-wrap:wrap;margin-top:15px;color:#d0e6e2;font-size:15px}
+.exemplos button,.limpar{background:transparent;color:inherit;text-decoration:underline;text-underline-offset:4px;padding:0}
+.exemplos button{color:#ffda90}
+.barra{margin:25px 0 15px}
+.barra h2{font-size:21px;font-weight:650}
+.resumo{gap:9px}
+select{background:white;border:1px solid #c7d4cd;font-size:15px}
+.limpar{font-size:15px;color:#1c6865;margin-left:5px}
+ul{padding:0;margin:0;list-style:none}
+li,.vazio{padding:24px 27px;background:white;border-radius:9px;border:1px solid var(--linha);margin:12px 0}
+.meta{gap:8px 16px;font-size:14px;color:var(--fraco);margin:4px 0 11px}
+h3{font:normal 25px/1.25 "Source Serif 4",Georgia,serif}
+h3 strong{font-weight:bold}
+.ementa{font-size:16px;max-width:95ch}
+small,.aviso{color:var(--fraco);font-size:14px}
+mark{background:#ffe19a;color:#102f31;padding:0 1px}
+a,summary{color:#006865}
+summary{font-weight:600;padding:8px 0 5px}
+details{border-top:1px solid #e1e7e3;margin-top:14px}
+details>p{white-space:pre-line;overflow-wrap:anywhere;max-width:94ch;font:18px/1.65 "Source Serif 4",Georgia,serif;padding:6px 0 15px}
+.extracto{margin-top:15px;padding-left:15px;border-left:3px solid #69a9a4;white-space:pre-line;overflow-wrap:anywhere}
+.links{gap:24px;font-size:15px;margin-top:15px}
+a{text-underline-offset:3px}
+.repetido{display:block;color:#805322;margin:4px 0 10px}
+.mais{background:#e3efea;color:#0a504e;margin:12px 0;font-weight:600}
+footer{border-top:1px solid var(--linha);padding:24px 0 44px;margin-top:29px}
+footer p{max-width:110ch;margin:5px 0}
+@media(max-width:660px){
+ body{font-size:16px}.topo{gap:8px}.topo span{font-size:13px}header{padding:19px 0 23px}
+ .filtros{gap:12px}.filtros label{font-size:14px}
+ .exemplos{gap:7px 13px}.exemplos span{display:none}
+ li,.vazio{padding:18px 16px}.pesquisa button{padding:10px 13px}
+ .pesquisa input[type=search]{padding:9px 5px}.resumo{gap:8px}.barra{gap:12px}
+ select{max-width:54vw;padding:8px 6px}.meta{gap:5px 12px}.links{gap:12px 18px}
+ h1{margin-top:21px}h3{font-size:23px}
+}
+
+.info{padding:14px 0 8px;font-size:15px;color:var(--fraco)}
+.info summary{display:flex;gap:10px 16px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.info summary:after{content:"Ver cobertura ↓";text-decoration:underline;text-underline-offset:4px;font-weight:400}
+.info[open] summary:after{content:"Recolher ↑"}
+.info p{margin:12px 0;font-size:15px;font-family:inherit}
+table{border-collapse:collapse;text-align:right;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}
+td,th{padding:7px 12px;border-bottom:1px solid var(--linha)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+.rolar{overflow-x:auto}
+#cobertura{border-top:none;margin:0;border-bottom:1px solid var(--linha)}
+#data{font-weight:400}
+#situacao{max-width:190px}
+li p,li h3{overflow-wrap:anywhere}
+#mais{width:100%}
+[hidden]{display:none!important}
+footer a{display:inline-block;margin-right:1.2em}
+@media(max-width:660px){.info summary{gap:4px}.resumo{flex:1 1 100%}.resumo select{max-width:100%;min-width:0;flex:1 1 40%}#situacao{max-width:75%}}
+</style>
+</head>
+<body>
+<header>
+<div class="limite">
+<div class="topo"><div class="marca"><i aria-hidden="true" class="livro"></i>Vila Velha · ES</div><span>Projeto independente</span></div>
+<h1>Normas de Vila Velha</h1>
+<p class="sub">Busque pelo número da norma ou por uma expressão na ementa ou no texto.</p>
+<form id="form">
+<div class="pesquisa">
+<input type="search" id="q" aria-label="Buscar nas normas" placeholder="Ex. poda de árvores" maxlength="180" autocomplete="off">
+<button>Buscar</button>
+</div>
+<div class="filtros" role="radiogroup" aria-label="Onde buscar">
+<label><input type="radio" name="campo" value="todos" checked>Tudo</label>
+<label><input type="radio" name="campo" value="ementa">Ementa</label>
+<label><input type="radio" name="campo" value="corpo">Texto da norma</label>
+</div>
+<div class="exemplos"><span>Experimente</span><button type="button">poda de árvores</button><button type="button">poluição sonora</button><button type="button">4.999/2010</button></div>
+</form>
+</div>
+</header>
+<main class="limite">
+<details class="info" id="cobertura">
+<summary><span id="resumo">Consultando o catálogo…</span> <span id="data"></span></summary>
+<div class="rolar" tabindex="0" role="region" aria-label="Cobertura por espécie">
+<table>
+<thead><tr><th>Espécie</th><th>Portal</th><th>Fichas</th><th>Ementas</th><th>Com texto</th><th>Na fila</th><th>Em revisão</th></tr></thead>
+<tbody id="contagem"></tbody></table>
+</div>
+<p id="detalhe"></p>
+<p>As contagens incluem atos revogados e cadastros marcados como inexistentes. Para portarias e atos em revisão, consulte a ficha municipal. A pesquisa por palavras cobre as ementas e os textos disponíveis nesta edição.</p>
+</details>
+<div class="barra">
+<h2 id="total" role="status">Consultando…</h2>
+<div class="resumo">
+<select id="especie" aria-label="Espécie"><option value="">Todas as espécies</option></select>
+<select id="ano" aria-label="Ano"><option value="">Todos os anos</option></select>
+<select id="situacao" aria-label="Situação"><option value="">Todas as situações</option></select>
+<button id="limpar" class="limpar">Limpar</button>
+</div>
+</div>
+<p id="nota" class="aviso"></p>
+<ul id="lista"></ul>
+<button id="mais" class="mais" hidden>Mostrar mais resultados</button>
+</main>
+<footer class="limite">
+<p class="aviso">Consulta independente. Confira a redação e a vigência na fonte municipal. Documentos digitalizados podem conter falhas de leitura. A busca por frase considera palavras consecutivas e ignora acentos.</p>
+<p class="links"><a href="https://legislacao.vilavelha.es.gov.br/legislacao/consulta-tipo.aspx">Portal municipal ↗</a>
+<a href="https://github.com/thiagoprimovv/normas-vv">Código e documentação</a><a id="baixar" href="#">Baixar SQLite</a><a id="soma" href="#">SHA-256</a></p>
+</footer>
+<script>
+const API='https://y2ctrp.easypanel.host/normas-vv/';
+const $=id=>document.getElementById(id), n=x=>x.toLocaleString('pt-BR');
+const dataLocal=s=>new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'});
+const fonte={compilado:'Texto compilado',completo:'Texto municipal',original:'Documento original',ocr:'Transcrição por OCR'};
+const estados={revisao:'Somente ficha pública',ocr:'Aguardando leitura da imagem',erro:'Nova tentativa de leitura pendente',fila:'Na fila de leitura',sem_arquivo:'Sem documento localizado',parcial:'Leitura parcial'};
+const novo=(pai,tipo,txt,classe)=>{const e=document.createElement(tipo);if(txt)e.textContent=txt;if(classe)e.className=classe;pai.append(e);return e};
+const campo=()=>document.querySelector('input[name=campo]:checked').value;
+$('baixar').href=API+'normas.sqlite3';$('soma').href=API+'normas.sha256';
+let corrida=0, proxima=null, versao=null;
+async function obter(rota,params={}){
+ const url=new URL(rota,API);url.search=new URLSearchParams(params);
+ const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(18000)});
+ if(r.status===409)throw Error('A base foi atualizada. Repita a busca.');
+ if(!r.ok)throw Error(r.status===400?'Revise a expressão e os filtros.':'Consulta indisponível. Tente novamente em instantes.');
+ return await r.json();
+}
+async function carregar(){
+ const c=await obter('cobertura'), soma=k=>c.especies.reduce((a,b)=>a+b[k],0);
+ const estado=k=>c.especies.reduce((a,b)=>a+(b.estados[k]||0),0);
+ $('resumo').textContent=n(soma('catalogadas'))+' fichas · '+n(soma('ementas'))+' ementas · '+n(soma('textos'))+' atos com texto';
+ $('data').textContent='Índice de '+dataLocal(c.gerado)+' (Brasília)';
+ if(Date.now()-Date.parse(c.fim_catalogo)>36*3600000){
+  $('data').textContent+=' · Conferência há mais de 36 horas';
+  $('cobertura').open=true;
+ }
+ for(const s of c.especies){
+  $('especie').add(new Option(s.nome,s.tipo));const tr=novo($('contagem'),'tr');
+  novo(tr,'td',s.nome);for(const v of [s.indice,s.catalogadas,s.ementas,s.textos,s.estados.fila||0,s.estados.revisao||0])novo(tr,'td',n(v));
+ }
+ $('detalhe').textContent='Última conferência do catálogo em '+dataLocal(c.fim_catalogo)+' (Brasília). '+n(c.trechos)+' blocos pesquisáveis. Dos atos com texto, '+n(soma('ocr'))+' passaram por OCR e '+n(estado('parcial'))+' têm leitura parcial. Sem arquivo localizado em '+n(estado('sem_arquivo'))+' fichas. Há '+n(estado('ocr'))+' digitalizações pendentes e '+n(estado('erro'))+' falhas em nova tentativa.';
+ const anos=c.especies.map(e=>e.inicio).filter(Boolean);
+ for(let a=Math.max(...c.especies.map(e=>e.fim));a>=Math.min(...anos);a--)$('ano').add(new Option(a,a));
+ if(c.especies.some(e=>e.inicio===0))$('ano').add(new Option('Sem ano no índice','0'));
+ for(const s of c.situacoes)$('situacao').add(new Option(s,s));
+}
+function marcar(pai,txt){
+ for(const t of txt.split(/(\[[^\]\n]{1,260}\])/g)){
+  if(t.startsWith('[')&&t.endsWith(']'))novo(pai,'mark',t.slice(1,-1));else pai.append(document.createTextNode(t));
+ }
+}
+function mostrar(r){
+ const li=novo($('lista'),'li');
+ novo(li,'h3',r.titulo);
+ const meta=novo(li,'div','','meta');
+ novo(meta,'span',r.dados);if(fonte[r.tipo_texto])novo(meta,'span',fonte[r.tipo_texto]);
+ if(estados[r.estado])novo(meta,'span',estados[r.estado]);
+ if(r.campo==='ementa')marcar(novo(li,'p','','ementa'),r.excerto);
+ else if(r.ementa)novo(li,'p',r.ementa,'ementa');
+ if(r.campo==='corpo'){
+  const rotulo=r.artigo==='texto'?'Texto':r.artigo.startsWith('p.')?'Página '+r.artigo.slice(2):'Art. '+r.artigo;
+  const p=novo(li,'p','','extracto');novo(p,'strong',rotulo+' · ');marcar(p,r.excerto);
+  if(r.repetido)novo(li,'small','Numeração repetida no documento. Confira as remissões na fonte.','repetido');
+  const d=novo(li,'details');novo(d,'summary','Ler trecho completo');
+  const texto=novo(d,'p'),continuar=novo(d,'button','Continuar leitura','mais');continuar.hidden=true;
+  let pos=0;
+  const ler=async()=>{
+   continuar.hidden=true;
+   try{const t=await obter('trechos/'+r.id_trecho,{inicio:pos,gerado:r.gerado});
+    texto.textContent+=t.texto;pos=t.proximo_inicio;continuar.hidden=pos===null;
+   }catch(e){texto.textContent='Atualize a pesquisa para consultar o trecho novamente.'}
+  };
+  continuar.onclick=ler;d.addEventListener('toggle',()=>{if(d.open&&!texto.textContent)ler()},{once:true});
+ }
+ const links=novo(li,'div','','links');
+ for(const [url,nome] of [[r.ficha,'Ficha municipal ↗'],[r.origem,'Documento oficial ↗']]){
+  if(!url)continue;
+  const a=novo(links,'a',nome);a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+ }
+}
+async function buscar(inicio=0){
+ const token=++corrida, q=$('q').value.trim();
+ $('mais').hidden=true;$('total').textContent='Consultando…';
+ if(!inicio)$('lista').replaceChildren();
+ const params={q,campo:campo(),tipo:$('especie').value,ano:$('ano').value,situacao:$('situacao').value,inicio};
+ $('nota').textContent='';
+ try{
+  const r=await obter('pesquisa',params);
+  if(token!==corrida)return;
+  if(inicio&&versao!==r.gerado){buscar();return}
+  versao=r.gerado;proxima=r.proximo_inicio;
+  for(const item of r.resultados)mostrar({...item,gerado:versao});
+  const total=$('lista').childElementCount, fichas=r.resultados[0]?.campo==='ficha';
+  $('total').textContent=total?n(total)+(fichas?(total===1?' ficha':' fichas'):(total===1?' ocorrência':' ocorrências'))+(proxima!==null?' exibidas':''):'Nenhum resultado';
+  $('nota').textContent=!total?'Confira os filtros e a cobertura da base ou consulte o portal municipal.':fichas?'Ordenação por data do ato.':'Cada resultado corresponde a uma ementa ou a um bloco de texto. Uma norma pode aparecer mais de uma vez.';
+  if(params.tipo==='9')$('nota').textContent='Portarias disponíveis por número, ano e situação. Consulte o conteúdo na ficha municipal.';
+  $('mais').hidden=proxima===null;
+ }catch(e){if(token===corrida){$('total').textContent='Consulta indisponível';$('nota').textContent=e.message.startsWith('Revise')?e.message:'Tente novamente ou acesse o portal municipal pelo link abaixo.'}}
+}
+function limpar(){ $('form').reset();for(const k of ['especie','ano','situacao'])$(k).value=''; }
+$('form').onsubmit=e=>{e.preventDefault();buscar()};
+$('limpar').onclick=()=>{limpar();buscar();$('q').focus()};
+$('mais').onclick=()=>buscar(proxima);
+for(const item of document.querySelectorAll('select,input[type=radio]'))item.onchange=()=>buscar();
+for(const botao of document.querySelectorAll('.exemplos button'))botao.onclick=()=>{limpar();$('q').value=botao.textContent;buscar()};
+carregar().catch(()=>{$('resumo').textContent='Cobertura temporariamente indisponível'});buscar();
+</script>
+</body>
+</html>

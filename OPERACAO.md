@@ -1,0 +1,58 @@
+# Operação do normas-vv
+
+## Fluxo
+
+1. `coleta.py` consulta páginas do Município por HTTPS. A consulta inicial percorre os anos disponíveis. Cada lote só substitui os registros anteriores quando a contagem de IDs distintos coincide com a listagem municipal. A opção `--completa` refaz a coleta dos metadados de todos os anos.
+2. `textos.py` lê os atos elegíveis, busca o arquivo na ficha quando necessário e registra o SHA-256. `--revalidar` inclui a parcela diária do histórico. `digitalizados.py` usa Poppler e Tesseract em português. O limite por documento é 14 MB. A extração PDF aceita até 120 páginas. O OCR tenta até 40 páginas por documento.
+3. `publicar.py` cria um novo arquivo a partir dos registros ativos, aplica as regras de revisão, monta o índice e troca a cópia pública ao concluir as verificações. Execute um único publicador por vez. Não distribua o banco de coleta, arquivos temporários, logs ou dados de sessão.
+4. `api.py` lê o banco publicado. As consultas não fazem pedidos ao portal municipal. A aplicação em `docs/` usa a constante `API` para localizar o serviço.
+
+## Executar na própria máquina
+
+Em ambiente virtual, instale `requirements.txt`. Para o OCR, instale também Poppler, Tesseract e o idioma português. O portal é um serviço compartilhado. Para consultas comuns, utilize a base pronta. Uma nova coleta completa pode levar horas.
+
+```sh
+python -m unittest -v
+python coleta.py
+python textos.py
+python digitalizados.py
+python publicar.py
+python -m uvicorn api:app --host 127.0.0.1 --port 8080
+```
+
+Por padrão, os diretórios locais são `dados/` e `publico/`. As variáveis `DADOS` e `PUBLICO` permitem alterá-los. Para testar a interface em uma cópia local, aponte `API` em `docs/index.html` para `http://127.0.0.1:8080/normas-vv/` e sirva apenas o diretório `docs`.
+
+## Serviço Linux com Docker e systemd
+
+Os arquivos de serviço pressupõem os fontes em `/opt/normas-vv/app`. O diretório `app` deve ser gravável apenas pelo administrador. Os processos de coleta usam UID e GID 10001. A API recebe apenas o código e o diretório de publicação, ambos com montagem de leitura.
+
+Em uma instalação nova, após copiar os fontes para o diretório `app`, execute como administrador do host:
+
+```sh
+cd /opt/normas-vv/app
+install -d -m 0700 -o 10001 -g 10001 ../dados
+install -d -m 0755 -o 10001 -g 10001 ../publico
+docker build -t normas-vv:0.3 .
+install -m 0644 normas-vv-*.timer normas-vv-*.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now normas-vv-diario.timer normas-vv-fila.timer
+systemctl start normas-vv-diario.service
+```
+
+O supervisor `rotina.py` roda no host. A trava impede que dois ciclos de publicação se sobreponham. Os trabalhadores de texto e OCR continuam em segundo plano. Cada ciclo da fila verifica os processos antes de iniciar um substituto. Se uma publicação ficar pendente no primeiro ciclo, aguarde a leitura de documentos e o ciclo seguinte. A rotina tenta reconciliar novamente um catálogo incompleto após uma hora.
+
+Após a primeira publicação, execute `REDE=nome_da_rede sh iniciar_api.sh` na pasta `app`, informando a rede do proxy. Adapte [o exemplo do Traefik](traefik.exemplo.yaml) ao nome público do serviço, à rede e ao resolvedor TLS. Configure o GitHub Pages para servir `/docs` da branch `main`. Em outra implantação, atualize os links e a constante `API` antes da publicação.
+
+## Verificar e recuperar
+
+```sh
+systemctl list-timers 'normas-vv*'
+journalctl -u normas-vv-diario.service -u normas-vv-fila.service -n 40
+docker ps --filter name=normas-vv-
+cd /opt/normas-vv/publico
+sha256sum -c normas.sha256
+```
+
+Confira o horário de `fim_catalogo` e os totais de `especies` em `/normas-vv/cobertura`. Se a data estiver antiga, consulte os serviços e a tabela privada `lotes`. A página mostra um alerta após 36 horas sem nova conferência. Os horários da API têm fuso explícito.
+
+Para repetir uma verificação, use `systemctl start normas-vv-fila.service`. Para antecipar o ciclo do catálogo, use `systemctl start normas-vv-diario.service`. O estado permanece em `dados/coleta.db`. Faça cópias com a API de backup do SQLite para incluir as transações confirmadas no WAL. Não edite a base publicada em uso.

@@ -1,0 +1,10 @@
+[Unit]
+Description=Atualização do catálogo municipal de Vila Velha
+Requires=docker.service
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/normas-vv/app/rotina.py --diario
+TimeoutStartSec=3h

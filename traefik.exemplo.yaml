@@ -1,0 +1,29 @@
+http:
+  routers:
+    normas-vv:
+      rule: "Host(`exemplo.org`) && PathPrefix(`/normas-vv/`)"
+      entryPoints: [https]
+      tls:
+        certResolver: letsencrypt
+      service: normas-vv
+      middlewares: [normas-vv-limite, normas-vv-conexoes]
+    normas-vv-banco:
+      rule: "Host(`exemplo.org`) && Path(`/normas-vv/normas.sqlite3`)"
+      priority: 150
+      entryPoints: [https]
+      tls:
+        certResolver: letsencrypt
+      service: normas-vv
+      middlewares: [normas-vv-download, normas-vv-conexoes]
+  middlewares:
+    normas-vv-limite:
+      rateLimit: {average: 90, period: 1m, burst: 20}
+    normas-vv-download:
+      rateLimit: {average: 3, period: 1m, burst: 3}
+    normas-vv-conexoes:
+      inFlightReq: {amount: 16}
+  services:
+    normas-vv:
+      loadBalancer:
+        servers:
+          - url: http://normas-vv-api:8080
