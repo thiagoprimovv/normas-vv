@@ -1,6 +1,6 @@
 # Normas de Vila Velha
 
-[Pesquisar normas](https://thiagoprimovv.github.io/normas-vv/) · [Cobertura atual](https://y2ctrp.easypanel.host/normas-vv/cobertura) · [Baixar SQLite](https://y2ctrp.easypanel.host/normas-vv/normas.sqlite3) · [SHA-256](https://y2ctrp.easypanel.host/normas-vv/normas.sha256)
+[Pesquisar normas](https://thiagoprimovv.github.io/normas-vv/) · [Usar com IA](https://thiagoprimovv.github.io/normas-vv/#ia) · [Cobertura atual](https://y2ctrp.easypanel.host/normas-vv/cobertura) · [Baixar SQLite](https://y2ctrp.easypanel.host/normas-vv/normas.sqlite3) · [SHA-256](https://y2ctrp.easypanel.host/normas-vv/normas.sha256)
 
 Pesquisa pública e independente da legislação de Vila Velha, ES. A busca aceita qualquer assunto presente na base. Você pode consultar o site pelo celular ou computador, sem cadastro. A fonte é o [portal municipal de legislação](https://legislacao.vilavelha.es.gov.br/legislacao/consulta-tipo.aspx). Confira a redação, as alterações e a vigência na fonte oficial.
 
@@ -59,12 +59,33 @@ Quando disponível, o coletor usa o HTML compilado, seguido do HTML completo e d
 
 A cada dez minutos o serviço verifica pendências e publica uma nova cópia quando há mudanças. O processo confronta as contagens por espécie com a fonte, valida chaves, integridade do SQLite e o índice FTS5. Em caso de falha na validação, conserva a última cópia publicada. O site lê a versão publicada na VPS. O GitHub armazena o código e a página. O banco disponível no link de download acompanha a publicação da VPS. Cópias baixadas permanecem na versão registrada em `cobertura`.
 
+## Conector MCP público
+
+Em um cliente compatível com MCP remoto, adicione **Normas de Vila Velha** com transporte **Streamable HTTP** e sem autenticação. Copie este endereço para o campo de servidor MCP.
+
+```text
+https://y2ctrp.easypanel.host/normas-vv/mcp
+```
+
+O conector consulta a mesma edição pública do site e só oferece operações de leitura. Para pesquisar diretamente em um navegador, use a [página de consulta](https://thiagoprimovv.github.io/normas-vv/). Evite incluir dados pessoais ou documentos internos em consultas ao serviço público.
+
+Uma pergunta para testar após conectar
+
+> Quais normas de Vila Velha tratam de transporte coletivo? Pesquise na ementa e no texto. Mostre o número da norma, os artigos encontrados, a situação cadastrada e os links oficiais.
+
+| Ferramenta | Exemplo |
+| --- | --- |
+| `consultar_cobertura` | `{}` |
+| `listar_normas` | `{"tipo":6,"ano":2025}` |
+| `buscar_trecho` | `{"frase":"transporte coletivo","campo":"corpo","tipo":4,"ano":2026}` |
+| `ler_artigo` | `{"id_norma":54193,"artigo":"41"}` |
+
 ## API de leitura
 
 | Exemplo | Resultado |
 | --- | --- |
 | [Cobertura](https://y2ctrp.easypanel.host/normas-vv/cobertura) | Horários, totais e pendências por espécie |
-| [Pesquisar uma frase](https://y2ctrp.easypanel.host/normas-vv/pesquisa?campo=corpo&q=poda%20de%20arvores) | Excertos de artigos ou páginas |
+| [Pesquisar uma frase](https://y2ctrp.easypanel.host/normas-vv/pesquisa?campo=corpo&q=transporte%20coletivo) | Excertos de artigos ou páginas |
 | [Buscar por número](https://y2ctrp.easypanel.host/normas-vv/pesquisa?q=4999%2F2010) | Identificação, situação e fonte |
 | [Filtrar decretos](https://y2ctrp.easypanel.host/normas-vv/pesquisa?tipo=6&ano=2025) | Fichas por espécie e ano |
 
@@ -78,16 +99,11 @@ Baixe o banco no início desta página e confira o SHA-256. A tabela `normas` gu
 SELECT r.titulo, r.artigo, r.ficha,
        snippet(pesquisa, 3, '[', ']', ' … ', 32) AS trecho
 FROM pesquisa JOIN resultados AS r ON r.linha = pesquisa.rowid
-WHERE pesquisa MATCH 'corpo : "poda de arvores"';
+WHERE pesquisa MATCH 'corpo : "transporte coletivo"';
 ```
 
 Para usar o MCP, coloque `normas.sqlite3` junto a `servidor.py`. Em um ambiente virtual com Python 3.11 ou superior, execute `python -m pip install -r requirements.txt`. No cliente MCP, use o caminho absoluto do Python desse ambiente como comando e o caminho de `servidor.py` como argumento. O transporte é `stdio` e o banco é aberto somente para leitura.
 
-| Ferramenta | Exemplo |
-| --- | --- |
-| `consultar_cobertura` | `{}` |
-| `listar_normas` | `{"tipo":6,"ano":2025}` |
-| `buscar_trecho` | `{"frase":"poda de árvores","campo":"corpo"}` |
-| `ler_artigo` | `{"id_norma":8509,"artigo":"57"}` |
+Após instalar as dependências, use `python verificar_mcp.py` para testar o acervo local ou `python verificar_mcp.py --url https://y2ctrp.easypanel.host/normas-vv/mcp` para conferir o serviço remoto. Os testes consultam as quatro ferramentas e usam registros de referência de Vila Velha.
 
 Veja as [instruções de operação](OPERACAO.md) para reproduzir a coleta. Os testes locais rodam com `python -m unittest -v` e usam dados sintéticos. O [piloto de oito normas](https://github.com/thiagoprimovv/normas-vila-velha) continua separado.

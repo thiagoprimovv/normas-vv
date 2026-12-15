@@ -1,0 +1,20 @@
+http:
+  routers:
+    normas-vv-mcp:
+      rule: "Host(`exemplo.org`) && Path(`/normas-vv/mcp`)"
+      entryPoints: [https]
+      priority: 160
+      tls:
+        certResolver: letsencrypt
+      service: normas-vv-mcp
+      middlewares: [normas-vv-mcp-limite, normas-vv-mcp-conexoes]
+  middlewares:
+    normas-vv-mcp-limite:
+      rateLimit: {average: 90, period: 1m, burst: 20}
+    normas-vv-mcp-conexoes:
+      inFlightReq: {amount: 12}
+  services:
+    normas-vv-mcp:
+      loadBalancer:
+        servers:
+          - url: http://normas-vv-mcp:8081

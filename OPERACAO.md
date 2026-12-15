@@ -43,6 +43,19 @@ O supervisor `rotina.py` roda no host. A trava impede que dois ciclos de publica
 
 Após a primeira publicação, execute `REDE=nome_da_rede sh iniciar_api.sh` na pasta `app`, informando a rede do proxy. Adapte [o exemplo do Traefik](traefik.exemplo.yaml) ao nome público do serviço, à rede e ao resolvedor TLS. Configure o GitHub Pages para servir `/docs` da branch `main`. Em outra implantação, atualize os links e a constante `API` antes da publicação.
 
+## Oferecer o MCP por HTTPS
+
+A partir de `/opt/normas-vv/app`, com o banco publicado, execute os comandos abaixo ajustando o domínio e a rede do proxy. Mantenha o serviço MCP separado da coleta.
+
+```sh
+docker build -f Dockerfile.mcp -t normas-vv-mcp:1.0 .
+REDE=nome_da_rede MCP_DOMINIO=exemplo.org sh iniciar_mcp.sh
+```
+
+Adapte [a rota do MCP no Traefik](traefik.mcp.exemplo.yaml) para o mesmo domínio. A regra exata `/normas-vv/mcp` tem prioridade sobre o prefixo da API. O serviço usa Streamable HTTP sem sessão e monta apenas `busca.py`, `servidor.py` e o diretório de publicação, em modo de leitura. Cada consulta abre a edição atual do índice. A mudança do conteúdo do banco dispensa reiniciar o serviço. Ao atualizar o código dos dois arquivos montados, recrie o contêiner para carregar a nova versão.
+
+Teste com `python verificar_mcp.py --url https://exemplo.org/normas-vv/mcp` a partir de outro computador com as dependências de `requirements.txt`. Para testar o transporte HTTP localmente, execute `python servidor.py --http` com o banco na mesma pasta e use o endereço `http://127.0.0.1:8081/normas-vv/mcp`.
+
 ## Verificar e recuperar
 
 ```sh

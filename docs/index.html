@@ -45,6 +45,13 @@ input[type=radio]{accent-color:#f9c95f;height:17px;width:17px;margin:0}
 #copiar{font-size:15px;color:#12655f;padding:5px 0}
 #copiado{color:var(--fraco);font-size:14px;overflow-wrap:anywhere}
 .partilha{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap}
+.atalhos{display:flex;gap:12px 20px;flex-wrap:wrap;align-items:center}
+.atalhos a{color:#ffda90}
+#ia{padding-bottom:12px}
+#ia p{font:inherit;max-width:84ch;padding:6px 0}
+#ia code{font-size:15px;overflow-wrap:anywhere}
+#ia .mais{margin:5px 0;font-size:15px}
+#ia blockquote{max-width:72ch;margin:12px 0;padding:6px 16px;border-left:3px solid #69a9a4}
 .barra{margin:25px 0 15px}
 .barra h2{font-size:21px;font-weight:650}
 .resumo{gap:9px}
@@ -101,7 +108,7 @@ footer a{display:inline-block;margin-right:1.2em}
 <body>
 <header>
 <div class="limite">
-<div class="topo"><div class="marca"><i aria-hidden="true" class="livro"></i>Vila Velha · ES</div><span>Projeto independente</span></div>
+<div class="topo"><div class="marca"><i aria-hidden="true" class="livro"></i>Vila Velha · ES</div><div class="atalhos"><span>Projeto independente</span><a href="#ia" id="ir-ia">Usar com IA</a></div></div>
 <h1>Normas de Vila Velha</h1>
 <p class="sub">Consulte a legislação municipal sobre qualquer assunto. Digite uma palavra, um trecho ou o número da norma.</p>
 <form id="form">
@@ -129,6 +136,14 @@ footer a{display:inline-block;margin-right:1.2em}
 <p id="detalhe"></p>
 <p>As contagens incluem atos revogados e cadastros marcados como inexistentes. Para portarias e atos em revisão, consulte a ficha municipal. A pesquisa por palavras cobre as ementas e os textos disponíveis nesta edição.</p>
 </details>
+<details id="ia">
+<summary>Como consultar a legislação com um assistente de IA</summary>
+<p>Para pesquisar neste site, basta digitar o assunto na caixa acima. Se o seu assistente aceita servidores MCP remotos, adicione uma conexão chamada <strong>Normas de Vila Velha</strong>, escolha <strong>Streamable HTTP</strong> e selecione a opção sem autenticação.</p>
+<div class="partilha"><code id="endpoint">https://y2ctrp.easypanel.host/normas-vv/mcp</code><button type="button" id="copiar-mcp" class="mais">Copiar endereço MCP</button><span id="copiado-mcp" role="status"></span></div>
+<p>Depois de conectar, experimente fazer esta pergunta.</p>
+<blockquote>Quais normas de Vila Velha tratam de transporte coletivo? Encontre os artigos, informe a situação cadastrada e inclua os links oficiais.</blockquote>
+<p class="aviso">Conector público, apenas para leitura. Use termos de pesquisa sem dados pessoais. Confira a resposta na fonte municipal. Portarias e atos em revisão têm apenas dados de identificação e acesso à ficha.</p>
+</details>
 <div class="barra">
 <h2 id="total" role="status">Consultando…</h2>
 <div class="resumo">
@@ -151,6 +166,25 @@ footer a{display:inline-block;margin-right:1.2em}
 <script>
 const API='https://y2ctrp.easypanel.host/normas-vv/';
 const $=id=>document.getElementById(id), n=x=>x.toLocaleString('pt-BR');
+function exibirIA(){
+ $('ia').open=true;
+ $('ia').querySelector('summary').focus({preventScroll:true});
+ $('ia').scrollIntoView({block:'start'});
+}
+$('ir-ia').onclick=e=>{e.preventDefault();exibirIA()};
+if(location.hash==='#ia')exibirIA();
+$('copiar-mcp').onclick=async()=>{
+ const endereco=$('endpoint').textContent;
+ try{
+  await navigator.clipboard.writeText(endereco);
+  $('copiado-mcp').textContent='Endereço copiado.';
+ }catch{
+  const range=document.createRange();
+  range.selectNodeContents($('endpoint'));
+  const selecao=window.getSelection();selecao.removeAllRanges();selecao.addRange(range);
+  $('copiado-mcp').textContent='Copie o endereço selecionado.';
+ }
+};
 const dataLocal=s=>new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'});
 const fonte={compilado:'Texto compilado',completo:'Texto municipal',original:'Documento original',ocr:'Transcrição por OCR'};
 const estados={revisao:'Somente ficha pública',ocr:'Leitura da imagem pendente ou inconclusiva',aviso:'Aviso municipal sem texto normativo',erro:'Nova tentativa de leitura pendente',fila:'Na fila de leitura',sem_arquivo:'Sem documento localizado',parcial:'Leitura parcial'};
