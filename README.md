@@ -2,12 +2,26 @@
 
 [Pesquisar normas](https://thiagoprimovv.github.io/normas-vv/) · [Cobertura atual](https://y2ctrp.easypanel.host/normas-vv/cobertura) · [Baixar SQLite](https://y2ctrp.easypanel.host/normas-vv/normas.sqlite3) · [SHA-256](https://y2ctrp.easypanel.host/normas-vv/normas.sha256)
 
-Busca independente na legislação de Vila Velha, ES. A fonte é o [portal municipal de legislação](https://legislacao.vilavelha.es.gov.br/legislacao/consulta-tipo.aspx). Confira a redação, as alterações e a vigência na fonte oficial. A página mostra o horário da versão pesquisada e distingue o número de fichas, de ementas e de atos com texto disponível.
+Pesquisa pública e independente da legislação de Vila Velha, ES. A busca aceita qualquer assunto presente na base. Você pode consultar o site pelo celular ou computador, sem cadastro. A fonte é o [portal municipal de legislação](https://legislacao.vilavelha.es.gov.br/legislacao/consulta-tipo.aspx). Confira a redação, as alterações e a vigência na fonte oficial.
+
+## Experimente uma pesquisa
+
+| Assunto | Pesquisa pronta |
+| --- | --- |
+| Educação | [Educação infantil nas ementas](https://thiagoprimovv.github.io/normas-vv/?q=educa%C3%A7%C3%A3o+infantil&campo=ementa) |
+| Saúde | [Saúde mental](https://thiagoprimovv.github.io/normas-vv/?q=sa%C3%BAde+mental) |
+| Mobilidade | [Transporte coletivo no texto das normas](https://thiagoprimovv.github.io/normas-vv/?q=transporte+coletivo&campo=corpo) |
+| Tributos | [IPTU](https://thiagoprimovv.github.io/normas-vv/?q=IPTU) |
+| Urbanismo | [Plano Diretor Municipal](https://thiagoprimovv.github.io/normas-vv/?q=plano+diretor+municipal) |
+| Cultura | [Patrimônio cultural](https://thiagoprimovv.github.io/normas-vv/?q=patrim%C3%B4nio+cultural) |
+| Meio ambiente | [Arborização urbana](https://thiagoprimovv.github.io/normas-vv/?q=arboriza%C3%A7%C3%A3o+urbana) |
+| Administração pública | [Servidores municipais](https://thiagoprimovv.github.io/normas-vv/?q=servidores+municipais) |
 
 ## Como pesquisar
 
 - Em **Tudo**, use `4.999/2010` ou `11-A/1997` para buscar uma norma pelo número. Para encontrar citações do número, escolha **Texto da norma**.
-- Use **Ementa** para procurar um assunto na descrição do ato. Em **Texto da norma**, tente `poda de árvores`. A [Lei Ordinária 4.999/2010](https://legislacao.vilavelha.es.gov.br/legislacao/norma.aspx?id=8509) contém essa expressão no art. 57.
+- Use **Ementa** para buscar no resumo do ato. Selecione **Texto da norma** para encontrar uma expressão dentro de artigos ou páginas. Abra **Ler trecho completo** para conhecer o contexto.
+- Escolha **Copiar link da pesquisa** para compartilhar os termos, o campo e os filtros. Os resultados acompanham as atualizações da base. Evite incluir dados pessoais na busca ou no link.
 - A busca por frase ignora acentos e procura palavras consecutivas dentro de uma ementa ou de um bloco. Cada ocorrência retornada é um bloco, mesmo quando a frase se repete nele.
 - O filtro de situação reproduz o cadastro municipal. O acervo inclui atos revogados e fichas que o Município marca como inexistentes.
 
