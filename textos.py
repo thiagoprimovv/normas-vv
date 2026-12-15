@@ -26,7 +26,9 @@ local = threading.local()
 trava = threading.Lock()
 proximo = 0.0
 AVISO = re.compile(
-    r"(?i)^(?:inutilizad[oa]|n[aã]o (?:(?:foi )?(?:utilizad[oa]|encontrad[oa]|localizad[oa])|consta na pasta))\.?$"
+    r"(?i)(?:(?:lei|decreto|(?:o )?n[uú]mero(?: \d+)?) )?"
+    r"(?:inutilizad[oa]s?|n[aã]o (?:(?:foi )?(?:utilizad[oa]|encontrad[oa]|localizad[oa]|confeccionad[oa])"
+    r"|consta (?:na pasta|[dn]o livro)))\.?$"
 )
 
 
@@ -66,10 +68,19 @@ def extrair(pdf, raw, chave):
         if len(doc.pages) > 120:
             return extrair_poppler(raw)
         blocos = []
+        aviso = False
         for i, pag in enumerate(doc.pages, 1):
             t = (pag.extract_text() or "").strip()
+            compacto = " ".join(t.split())
+            if len(t) < 90 and (
+                AVISO.search(compacto)
+                or re.search(r"(?i)^n[úu]meros \d+ a \d+/\d{2,4} inutilizados\b", compacto)
+            ):
+                aviso = True
             if len(re.findall(r"[a-zA-ZÀ-ÿ]", t)) >= 60:
                 blocos.append({"artigo": "p." + str(i), "texto": t, "repetido": False})
+        if not blocos and aviso:
+            raise ValueError("Aviso sem documento")
         return blocos, len(blocos) < len(doc.pages)
     if b"firewall" in raw[:4500].lower():
         raise ValueError("resposta inesperada")
@@ -239,6 +250,14 @@ def revisar_pendencias():
                 avisos,
             )
         print("Avisos da fonte", len(avisos))
+        curtos = db.execute("""SELECT id,links,hash_meta,sha,documento,corpo IS NOT NULL AS corpo_ok,falhas
+          FROM catalogo WHERE ativo=1 AND restrita=0 AND status='ocr' AND motivo='ValueError'""").fetchall()
+        for item in curtos:
+            resultado = processar(item)
+            if resultado[0] == "aviso":
+                with db:
+                    salvar(db, item, resultado)
+                print("Aviso no arquivo", item["id"])
         itens = db.execute("""SELECT id,links,hash_meta,sha,documento,corpo IS NOT NULL AS corpo_ok,falhas
           FROM catalogo WHERE ativo=1 AND restrita=0 AND status='erro' AND
           (motivo LIKE '%documento grande%' OR motivo LIKE '%PDF extenso%' OR

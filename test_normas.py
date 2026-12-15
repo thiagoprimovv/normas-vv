@@ -122,9 +122,15 @@ class TestIndice(unittest.TestCase):
         self.assertEqual("fila", status())
 
     def test_avisos(self):
-        for e in ("NÃO FOI UTILIZADO.", "INUTILIZADO.", "NÃO ENCONTRADO."):
-            self.assertRegex(e, textos.AVISO)
-        self.assertNotRegex("DISPÕE SOBRE IMÓVEL NÃO UTILIZADO.", textos.AVISO)
+        for e in (
+            "NÃO FOI UTILIZADO.",
+            "INUTILIZADO.",
+            "NÃO ENCONTRADO.",
+            "O NÚMERO 129 NÃO FOI UTILIZADO.",
+            "NÃO CONSTA DO LIVRO.",
+        ):
+            self.assertTrue(textos.AVISO.fullmatch(e))
+        self.assertIsNone(textos.AVISO.fullmatch("DISPÕE SOBRE IMÓVEL NÃO UTILIZADO."))
 
     def test_ocr_complementa(self):
         doc = PdfWriter()
