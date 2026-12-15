@@ -3,7 +3,7 @@
 ## Fluxo
 
 1. `coleta.py` consulta páginas do Município por HTTPS. A consulta inicial percorre os anos disponíveis. Cada lote só substitui os registros anteriores quando a contagem de IDs distintos coincide com a listagem municipal. A opção `--completa` refaz a coleta dos metadados de todos os anos.
-2. `textos.py` lê os atos elegíveis, busca o arquivo na ficha quando necessário e registra o SHA-256. `--revalidar` inclui a parcela diária do histórico. `digitalizados.py` usa Poppler e Tesseract em português. O limite por documento é 14 MB. A extração PDF aceita até 120 páginas. O OCR tenta até 40 páginas por documento.
+2. `textos.py` lê os atos elegíveis, busca o arquivo na ficha quando necessário e registra o SHA-256. `--revalidar` inclui a parcela diária do histórico. `digitalizados.py` usa Poppler e Tesseract em português. O limite é 14 MB por HTML e 40 MB por arquivo original. Para PDFs com mais de 14 MB ou 120 páginas, o Poppler tenta extrair as primeiras 240 páginas. O OCR tenta até 40 páginas por documento.
 3. `publicar.py` cria um novo arquivo a partir dos registros ativos, aplica as regras de revisão, monta o índice e troca a cópia pública ao concluir as verificações. Execute um único publicador por vez. Não distribua o banco de coleta, arquivos temporários, logs ou dados de sessão.
 4. `api.py` lê o banco publicado. As consultas não fazem pedidos ao portal municipal. A aplicação em `docs/` usa a constante `API` para localizar o serviço.
 

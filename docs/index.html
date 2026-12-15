@@ -143,7 +143,7 @@ const API='https://y2ctrp.easypanel.host/normas-vv/';
 const $=id=>document.getElementById(id), n=x=>x.toLocaleString('pt-BR');
 const dataLocal=s=>new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'});
 const fonte={compilado:'Texto compilado',completo:'Texto municipal',original:'Documento original',ocr:'Transcrição por OCR'};
-const estados={revisao:'Somente ficha pública',ocr:'Aguardando leitura da imagem',erro:'Nova tentativa de leitura pendente',fila:'Na fila de leitura',sem_arquivo:'Sem documento localizado',parcial:'Leitura parcial'};
+const estados={revisao:'Somente ficha pública',ocr:'Leitura da imagem pendente ou inconclusiva',aviso:'Aviso municipal sem texto normativo',erro:'Nova tentativa de leitura pendente',fila:'Na fila de leitura',sem_arquivo:'Sem documento localizado',parcial:'Leitura parcial'};
 const novo=(pai,tipo,txt,classe)=>{const e=document.createElement(tipo);if(txt)e.textContent=txt;if(classe)e.className=classe;pai.append(e);return e};
 const campo=()=>document.querySelector('input[name=campo]:checked').value;
 $('baixar').href=API+'normas.sqlite3';$('soma').href=API+'normas.sha256';
@@ -168,7 +168,7 @@ async function carregar(){
   $('especie').add(new Option(s.nome,s.tipo));const tr=novo($('contagem'),'tr');
   novo(tr,'td',s.nome);for(const v of [s.indice,s.catalogadas,s.ementas,s.textos,s.estados.fila||0,s.estados.revisao||0])novo(tr,'td',n(v));
  }
- $('detalhe').textContent='Última conferência do catálogo em '+dataLocal(c.fim_catalogo)+' (Brasília). '+n(c.trechos)+' blocos pesquisáveis. Dos atos com texto, '+n(soma('ocr'))+' passaram por OCR e '+n(estado('parcial'))+' têm leitura parcial. Sem arquivo localizado em '+n(estado('sem_arquivo'))+' fichas. Há '+n(estado('ocr'))+' digitalizações pendentes e '+n(estado('erro'))+' falhas em nova tentativa.';
+ $('detalhe').textContent='Última conferência do catálogo em '+dataLocal(c.fim_catalogo)+' (Brasília). '+n(c.trechos)+' blocos pesquisáveis. Dos atos com texto, '+n(soma('ocr'))+' passaram por OCR e '+n(estado('parcial'))+' têm leitura parcial. Sem arquivo localizado em '+n(estado('sem_arquivo'))+' fichas. Outras '+n(estado('aviso'))+' contêm avisos da fonte. Há '+n(estado('ocr'))+' digitalizações pendentes ou inconclusivas e '+n(estado('erro'))+' falhas em nova tentativa.';
  const anos=c.especies.map(e=>e.inicio).filter(Boolean);
  for(let a=Math.max(...c.especies.map(e=>e.fim));a>=Math.min(...anos);a--)$('ano').add(new Option(a,a));
  if(c.especies.some(e=>e.inicio===0))$('ano').add(new Option('Sem ano no índice','0'));

@@ -3,6 +3,7 @@
 import json
 import logging
 import re
+import subprocess
 import threading
 import time
 import zlib
@@ -24,9 +25,12 @@ logging.getLogger("pypdf").setLevel(logging.ERROR)
 local = threading.local()
 trava = threading.Lock()
 proximo = 0.0
+AVISO = re.compile(
+    r"(?i)^(?:inutilizad[oa]|n[aã]o (?:(?:foi )?(?:utilizad[oa]|encontrad[oa]|localizad[oa])|consta na pasta))\.?$"
+)
 
 
-def baixar(url):
+def baixar(url, limite=14_000_000):
     global proximo
     partes = urlsplit(url)
     if partes.scheme != "https" or partes.netloc != "legislacao.vilavelha.es.gov.br":
@@ -42,10 +46,12 @@ def baixar(url):
                 proximo = max(proximo, time.monotonic() + 60)
         if r.status_code != 200:
             raise ValueError(f"HTTP {r.status_code}")
+        if int(r.headers.get("Content-Length") or 0) > limite:
+            raise ValueError("documento grande")
         dados = bytearray()
         for pedaco in r.iter_content(65536):
             dados.extend(pedaco)
-            if len(dados) > 14_000_000:
+            if len(dados) > limite:
                 raise ValueError("documento grande")
         return bytes(dados)
 
@@ -54,9 +60,11 @@ def extrair(pdf, raw, chave):
     if pdf:
         if not raw.startswith(b"%PDF"):
             raise ValueError("PDF inválido")
+        if len(raw) > 14_000_000:
+            return extrair_poppler(raw)
         doc = PdfReader(BytesIO(raw))
         if len(doc.pages) > 120:
-            raise ValueError("PDF extenso")
+            return extrair_poppler(raw)
         blocos = []
         for i, pag in enumerate(doc.pages, 1):
             t = (pag.extract_text() or "").strip()
@@ -85,6 +93,25 @@ def extrair(pdf, raw, chave):
         ):
             raise ValueError("HTML sem texto reconhecível")
         return [{"artigo": "texto", "texto": txt, "repetido": False}], False
+
+
+def extrair_poppler(raw):
+    """Lê uma página de cada vez no Poppler, sem carregar as estruturas do PDF no Python."""
+    dados = subprocess.run(
+        ["pdftotext", "-enc", "UTF-8", "-l", "241", "-", "-"],
+        input=raw,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        check=True,
+        timeout=90,
+    ).stdout.decode("utf-8")
+    paginas = dados.removesuffix("\f").split("\f")
+    blocos = [
+        {"artigo": "p." + str(i), "texto": t.strip(), "repetido": False}
+        for i, t in enumerate(paginas[:240], 1)
+        if len(re.findall(r"[a-zA-ZÀ-ÿ]", t)) >= 60
+    ]
+    return blocos, len(blocos) < len(paginas)
 
 
 def ficha(chave):
@@ -128,7 +155,7 @@ def processar(row):
         if not url:
             continue
         try:
-            raw = baixar(url)
+            raw = baixar(url, 40_000_000 if tipo == "original" else 14_000_000)
             sha = sha256(raw).hexdigest()
             if sha == row["sha"] and row["corpo_ok"] and url == row["documento"]:
                 return "atual", None, ""
@@ -143,12 +170,16 @@ def processar(row):
             if "429" in motivo or "503" in motivo or "403" in motivo:
                 break
     if problemas and all("Aviso sem documento" in p for p in problemas):
-        return "sem_arquivo", None, "Aviso municipal sem documento"
+        return "aviso", None, "Aviso municipal sem documento"
     return "erro", None, " / ".join(problemas)
 
 
 def salvar(db, row, resposta):
     estado, dados, motivo = resposta
+    if estado in ("ocr", "sem_arquivo"):
+        ementa = db.execute("SELECT ementa FROM catalogo WHERE id=?", (row["id"],)).fetchone()
+        if ementa and AVISO.fullmatch(ementa[0].strip()):
+            estado, motivo = "aviso", "Aviso municipal sem documento"
     args = [agora(), row["id"], row["hash_meta"]]
     if dados:
         db.execute(
@@ -176,7 +207,7 @@ def revalidar(db, pool):
     hoje = date.fromisoformat(agora()[:10])
     itens = db.execute(
         """SELECT id,links,hash_meta,sha,documento,corpo IS NOT NULL AS corpo_ok,falhas
-        FROM catalogo WHERE ativo=1 AND restrita=0 AND status IN ('pronto','parcial','sem_arquivo','revisao')
+        FROM catalogo WHERE ativo=1 AND restrita=0 AND status IN ('pronto','parcial','sem_arquivo','revisao','aviso')
         AND substr(ultima_leitura,1,10)<? AND id%30=? ORDER BY id""",
         (hoje.isoformat(), hoje.toordinal() % 30),
     ).fetchall()
@@ -189,6 +220,34 @@ def revalidar(db, pool):
             salvar(db, item, resposta)
     registrar(db, "revalidacao", json.dumps(dict(data=agora(), lidos=len(itens), erros=erros)))
     print("Revalidação", len(itens), "arquivos,", erros, "falhas")
+
+
+def revisar_pendencias():
+    """Reclassifica avisos explícitos e tenta os documentos que excederam o limite anterior."""
+    with closing(banco()) as db:
+        avisos = [
+            (agora(), r["id"])
+            for r in db.execute(
+                "SELECT id,ementa FROM catalogo WHERE ativo=1 AND restrita=0 AND status IN ('ocr','sem_arquivo')"
+            )
+            if AVISO.fullmatch(r["ementa"].strip())
+        ]
+        with db:
+            db.executemany(
+                """UPDATE catalogo SET status='aviso',motivo='Aviso municipal sem documento',
+              tentar_em=0,ultima_leitura=? WHERE id=? AND status IN ('ocr','sem_arquivo')""",
+                avisos,
+            )
+        print("Avisos da fonte", len(avisos))
+        itens = db.execute("""SELECT id,links,hash_meta,sha,documento,corpo IS NOT NULL AS corpo_ok,falhas
+          FROM catalogo WHERE ativo=1 AND restrita=0 AND status='erro' AND
+          (motivo LIKE '%documento grande%' OR motivo LIKE '%PDF extenso%' OR
+           motivo LIKE '%HTML sem texto reconhecível%')""").fetchall()
+        for item in itens:
+            resposta = processar(item)
+            with db:
+                salvar(db, item, resposta)
+            print(item["id"], resposta[0], flush=True)
 
 
 def rodar(aguardar=False, reler=False):
@@ -227,4 +286,7 @@ def rodar(aguardar=False, reler=False):
 if __name__ == "__main__":
     import sys
 
-    rodar("--aguardar" in sys.argv, "--revalidar" in sys.argv)
+    if "--revisar-pendencias" in sys.argv:
+        revisar_pendencias()
+    else:
+        rodar("--aguardar" in sys.argv, "--revalidar" in sys.argv)

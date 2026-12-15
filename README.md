@@ -34,6 +34,7 @@ Quando disponível, o coletor usa o HTML compilado, seguido do HTML completo e d
 | `parcial` | Parte das páginas tem texto utilizável. |
 | `fila` | Texto aguardando leitura. |
 | `ocr` | Digitalização pendente ou leitura inconclusiva. |
+| `aviso` | A fonte apresenta um aviso de indisponibilidade ou de número não utilizado. |
 | `sem_arquivo` | A listagem e a ficha não ofereceram um documento utilizável. |
 | `erro` | Leitura em nova tentativa com intervalo crescente. |
 | `revisao` | Publicação limitada aos dados da ficha. |

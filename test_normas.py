@@ -6,15 +6,19 @@ import sqlite3
 import unittest
 import zlib
 from contextlib import redirect_stdout
-from io import StringIO
+from io import BytesIO, StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
+from pypdf import PdfWriter
 from starlette.testclient import TestClient
 
 import api
 import busca
 import coleta
+import digitalizados
+import textos
 from publicar import gerar
 
 
@@ -116,6 +120,27 @@ class TestIndice(unittest.TestCase):
         self.assertEqual("pronto", status())
         coleta.gravar_lote(self.fonte, 6, 2025, [(*r[:-1], "versao2")])
         self.assertEqual("fila", status())
+
+    def test_avisos(self):
+        for e in ("NÃO FOI UTILIZADO.", "INUTILIZADO.", "NÃO ENCONTRADO."):
+            self.assertRegex(e, textos.AVISO)
+        self.assertNotRegex("DISPÕE SOBRE IMÓVEL NÃO UTILIZADO.", textos.AVISO)
+
+    def test_ocr_complementa(self):
+        doc = PdfWriter()
+        for _ in range(3):
+            doc.add_blank_page(width=200, height=300)
+        arq = BytesIO()
+        doc.write(arq)
+        blocos = [{"artigo": "p.1", "texto": "Um"}, {"artigo": "p.3", "texto": "Três"}]
+        with patch.object(
+            digitalizados, "executar", side_effect=[b"", b"conteudo recuperado " * 6]
+        ) as executar:
+            novos, parcial = digitalizados.reconhecer(arq.getvalue(), blocos)
+        self.assertFalse(parcial)
+        self.assertEqual(2, executar.call_count)
+        self.assertEqual(["p.1", "p.2", "p.3"], [b["artigo"] for b in novos])
+        self.assertEqual("Três", novos[2]["texto"])
 
     def test_api(self):
         self.addCleanup(setattr, api, "ARQUIVO", api.ARQUIVO)
