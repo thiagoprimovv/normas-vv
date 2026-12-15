@@ -37,12 +37,17 @@ PRONTOS = ("pronto", "parcial")
 def filtrar(r):
     ficha = BASE + "norma.aspx?id=" + str(r["id"])
     nome = r["titulo"]
+    sem_ano = r["ano"] == 0 and nome.endswith("/")
+    if sem_ano:
+        nome = nome[:-1]
     numero = re.search(NUMERO.pattern + "$", nome)
-    if numero and not numero[3]:
+    if numero and not numero[3] and not sem_ano:
         numero = None
     if not numero or IDENTIFICADOR.search(nome) or not re.fullmatch(r"[\w .º°/-]{1,80}", nome):
         ano = r["ano"] or "ano não informado"
         nome = f"{TIPOS[r['tipo']]} · ficha {r['id']} ({ano})"
+    elif sem_ano:
+        nome += " (ano não informado)"
     numero = chave_numero(numero) if numero else ""
     estado, ementa = r["status"], r["ementa"]
     blocos = []
