@@ -40,6 +40,8 @@ praias animais bem estar sustentabilidade educação infantil ensino fundamental
 creche escolas escola rede alunos estudantes vagas matrícula matrículas magistério
 professores alimentação merenda calendário letivo pedagógico cultura patrimônio
 histórico turismo esporte esportes lazer eventos feira feiras projeto projetos
+teatro centro cultural sítio histórico prainha construção novo utilidade declara
+desapropriação imóvel fins via amigável judicial área
 cultural artística artes esportiva incentivo atividades comunidade participação
 infância adolescência crianças adolescentes juventude idosos deficiência inclusão
 igualdade mulher mulheres conselhos conselho fundo fundos conferência tutelar
@@ -139,11 +141,26 @@ def trechos_publicos(texto):
     return " … ".join(partes)
 
 
+def estado_sem_jornal(origem):
+    """Uma origem WAL fechada pode ficar sem os auxiliares exigidos pelo SQLite."""
+    st = origem.stat()
+    if any(Path(str(origem) + fim).exists() for fim in ("-wal", "-journal", "-shm")):
+        return None
+    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
+
+
 def criar(origem, destino):
-    if origem.resolve() == destino.resolve():
+    origem = origem.resolve()
+    if origem == destino.resolve():
         raise ValueError("O índice público exige outro arquivo.")
     destino.parent.mkdir(exist_ok=True, parents=True)
-    with closing(sqlite3.connect(origem.resolve().as_uri() + "?mode=ro", uri=True)) as fonte:
+    estado = estado_sem_jornal(origem)
+    uri = origem.as_uri() + "?mode=ro"
+    # Com WAL ativo, o SQLite lê as transações confirmadas normalmente. Quando
+    # fechado, evite criar -shm e -wal na montagem que só permite leitura.
+    if estado is not None:
+        uri += "&immutable=1"
+    with closing(sqlite3.connect(uri, uri=True)) as fonte:
         fonte.execute("PRAGMA query_only=ON")
         fonte.execute("PRAGMA trusted_schema=OFF")
         fonte.execute("BEGIN")
@@ -244,6 +261,8 @@ def criar(origem, destino):
                     )
                 if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                     raise ValueError("Índice inconsistente.")
+            if estado is not None and estado_sem_jornal(origem) != estado:
+                raise RuntimeError("O Diário mudou durante a leitura. Repita a publicação.")
             tmp.chmod(0o644)
             tmp.replace(destino)
             return resumo

@@ -113,6 +113,35 @@ class TestDiario(unittest.TestCase):
         ):
             servidor.listar_edicoes()
 
+    def test_apos_coleta_com_e_sem_wal(self):
+        wal = Path(str(self.fonte) + "-wal")
+        with closing(sqlite3.connect(self.fonte)) as db:
+            db.execute("PRAGMA journal_mode=WAL")
+            with db:
+                db.execute("UPDATE coletas SET novas=3")
+            self.assertTrue(wal.exists())
+            self.assertEqual(
+                publicar_diario.criar(self.fonte, self.saida)["ultima_coleta_automatica"]["novas"],
+                3,
+            )
+            with db:
+                db.execute("UPDATE coletas SET novas=4")
+        self.assertFalse(wal.exists())
+        indice = publicar_diario.criar(self.fonte, self.saida)
+        self.assertFalse(wal.exists())
+        self.assertEqual(indice["ultima_coleta_automatica"]["novas"], 4)
+
+    def test_origem_modificada_preserva_publicacao_anterior(self):
+        original = self.saida.read_bytes()
+        with closing(sqlite3.connect(self.fonte)) as db, db:
+            db.execute("UPDATE coletas SET novas=3")
+        with (
+            patch.object(publicar_diario, "estado_sem_jornal", side_effect=[(1,), None]),
+            self.assertRaises(RuntimeError),
+        ):
+            publicar_diario.criar(self.fonte, self.saida)
+        self.assertEqual(original, self.saida.read_bytes())
+
     def test_atualizacao(self):
         with closing(sqlite3.connect(self.fonte)) as db, db:
             db.execute(
