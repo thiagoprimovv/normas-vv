@@ -97,12 +97,98 @@ CREATE VIRTUAL TABLE trechos_diario USING fts5(
 CREATE TABLE referencias(edicao TEXT, pagina INTEGER, trecho INTEGER PRIMARY KEY,
     FOREIGN KEY(edicao,pagina) REFERENCES paginas(edicao,pagina));
 CREATE INDEX por_pagina ON referencias(edicao,pagina,trecho);
+CREATE TABLE publicacoes(
+    tipo INTEGER, numero TEXT, ano INTEGER, orgao TEXT, edicao TEXT, pagina INTEGER,
+    PRIMARY KEY(numero,ano,tipo,orgao,edicao,pagina),
+    FOREIGN KEY(edicao,pagina) REFERENCES paginas(edicao,pagina));
 """
 AVISO = (
     "Somente trechos filtrados. Reticências indicam cortes. A busca não abrange nomes, "
     "identificadores, todas as palavras ou a íntegra. Pode haver lacunas. "
     "Confira a edição e a página no portal oficial."
 )
+
+
+ESPECIES = {
+    "LEI": 1,
+    "LEI ORDINÁRIA": 1,
+    "LEI COMPLEMENTAR": 4,
+    "EMENDA À LEI ORGÂNICA": 3,
+    "DECRETO": 6,
+    "PORTARIA": 9,
+}
+MESES = [
+    "janeiro",
+    "fevereiro",
+    "março",
+    "abril",
+    "maio",
+    "junho",
+    "julho",
+    "agosto",
+    "setembro",
+    "outubro",
+    "novembro",
+    "dezembro",
+]
+# Título em linha própria, antes de remover os dados pessoais. Uma busca FTS por
+# número também encontra citações e não é evidência de publicação do ato.
+CABECALHO_NORMA = re.compile(
+    r"^[ \t]*(?P<tipo>LEI(?: ORDINÁRIA| COMPLEMENTAR)?|EMENDA À LEI ORGÂNICA|DECRETO|PORTARIA)"
+    r"(?:[ \t]+(?P<orgao>SEM[A-Z]{1,6}|PGM|CGM|IPVV|CMVV))?[ \t]+"
+    r"N[.º°O]*[ \t]*(?P<numero>[0-9]{1,3}\.[0-9]{3}|[0-9]{1,5})(?P<sufixo>-[A-Z])?"
+    r"(?:[ \t]*/[ \t]*(?P<ano>(?:19|20)[0-9]{2}))?"
+    r"(?:[ \t]*,?[ \t]+DE\s+(?P<dia>[0-9]{1,2})\s+DE\s+(?P<mes>[A-ZÇ]+)\s+DE\s+(?P<data_ano>(?:19|20)[0-9]{2}))?"
+    r"[ \t]*\.?[ \t]*$",
+    re.MULTILINE,
+)
+SINAIS = {
+    1: r"FAÇO\s+SABER|SANCIONO|PROMULG[AO]|ART\.?\s*1[º°o]",
+    3: r"PROMULG[AO]|ART\.?\s*1[º°o]",
+    6: r"D\s*E\s*C\s*R\s*E\s*T\s*A\b|[OA]\s+PREFEIT[OA]\s+MUNICIPAL|ART\.?\s*1[º°o]",
+    9: r"R\s*E\s*S\s*O\s*L\s*V\s*E\b|ART\.?\s*1[º°o]",
+}
+AVISO_CORRECAO = re.compile(
+    r"\b(?:ERRATA|RETIFICAÇÃO|REPUBLICA[ÇC][AÃ]O|REPUBLICA-SE|MINUTA|ANEXO|"
+    r"ONDE SE LÊ|LEIA-SE)\b",
+    re.IGNORECASE,
+)
+INTRODUZ_CITACAO = re.compile(
+    r"\b(?:NOS TERMOS D[OA]|FICA REVOGAD[OA]|ALTERA [OA])$", re.IGNORECASE
+)
+
+
+def identificar_publicacoes(texto):
+    """Devolve apenas as chaves de atos com cabeçalho e abertura reconhecíveis."""
+    texto = unicodedata.normalize("NFC", texto.replace("\r", ""))
+    titulos = list(CABECALHO_NORMA.finditer(texto))
+    for i, titulo in enumerate(titulos):
+        tipo = ESPECIES[titulo["tipo"]]
+        orgao = titulo["orgao"] or ""
+        if (orgao and tipo != 9) or not (titulo["ano"] or titulo["data_ano"]):
+            continue
+        if titulo["dia"]:
+            try:
+                date(
+                    int(titulo["data_ano"]),
+                    MESES.index(titulo["mes"].lower()) + 1,
+                    int(titulo["dia"]),
+                )
+            except ValueError:
+                continue
+        anterior = texto[max(0, titulo.start() - 120) : titulo.start()].strip()
+        fim = titulos[i + 1].start() if i + 1 < len(titulos) else len(texto)
+        abertura = texto[titulo.end() : min(fim, titulo.end() + 2200)].strip()
+        if (
+            AVISO_CORRECAO.search(anterior)
+            or INTRODUZ_CITACAO.search(anterior)
+            or AVISO_CORRECAO.match(abertura)
+        ):
+            continue
+        if not re.search(SINAIS[1 if tipo == 4 else tipo], abertura, re.IGNORECASE):
+            continue
+        numero = str(int(titulo["numero"].replace(".", ""))) + (titulo["sufixo"] or "")
+        yield tipo, numero, int(titulo["ano"] or titulo["data_ano"]), orgao
 
 
 def trechos_publicos(texto):
@@ -212,12 +298,19 @@ def criar(origem, destino):
                 with db:
                     db.executemany("INSERT INTO edicoes VALUES(?,?,?,?,?)", edicoes)
                     totais = {e[0]: e[3] for e in edicoes}
-                    for ed, num, imp in fonte.execute("SELECT edicao,pagina,impressa FROM paginas"):
+                    for ed, num, imp, pagina in fonte.execute(
+                        "SELECT edicao,pagina,impressa,texto FROM paginas"
+                    ):
                         if not 1 <= num <= totais[ed] or (
                             imp is not None and not re.fullmatch(r"[0-9]{1,5}", imp)
                         ):
                             raise ValueError("Paginação inválida.")
                         db.execute("INSERT INTO paginas VALUES(?,?,?)", (ed, num, imp))
+                        for ato in identificar_publicacoes(pagina):
+                            db.execute(
+                                "INSERT OR IGNORE INTO publicacoes VALUES(?,?,?,?,?,?)",
+                                (*ato, ed, num),
+                            )
                     if db.execute("SELECT count(*) FROM paginas").fetchone()[0] != sum(
                         totais.values()
                     ):

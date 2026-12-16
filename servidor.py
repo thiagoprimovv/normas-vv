@@ -6,7 +6,7 @@ import os
 import re
 import sqlite3
 from contextlib import closing
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Annotated, Any, Literal
 from urllib.parse import urlencode
@@ -19,7 +19,7 @@ from starlette.datastructures import Headers
 from starlette.responses import RedirectResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from busca import BANCO, abrir, cobertura, consultar
+from busca import BANCO, NUMERO, abrir, chave_numero, cobertura, consultar
 
 ARQUIVO = Path(os.getenv("NORMAS_SQLITE", str(BANCO)))
 DIARIO = ARQUIVO.with_name("diario-publico.sqlite3")
@@ -33,7 +33,12 @@ mcp = FastMCP(
     "Use termos curtos e tente sinônimos em consultas separadas. Consulte a cobertura e a data do índice. "
     "Cite o número, o artigo ou a página e a fonte oficial. "
     "Identifique OCR e texto parcial. A situação é a cadastrada na coleta. "
-    "O catálogo de portarias contém só fichas. Localize a publicação pelo Diário Oficial. "
+    "Para uma norma específica, use buscar_trecho com espécie, número e ano no campo todos. "
+    "Se a ficha faltar, essa consulta também verifica os últimos sete dias no Diário. "
+    "Para campo publicacao_diario, informe data, edição, páginas e link oficial, sem inferir vigência "
+    "nem tratar o resultado como ficha cadastrada. Informe a data do índice consultado. "
+    "Não amplie o período automaticamente. A busca direta no Diário é independente. "
+    "O catálogo de portarias contém só fichas. "
     "Use listar_edicoes, pesquisar_diario e ler_pagina_diario. Cite data, edição, página impressa, "
     "página do PDF e fonte. Os trechos do Diário são filtrados e podem ter cortes. "
     "Não pesquise dados pessoais. Ausência de resultado não comprova ausência de publicação. "
@@ -87,6 +92,124 @@ def listar_normas(
         return consultar(db, tipo=tipo, ano=ano, situacao=situacao, inicio=inicio, limite=20)
 
 
+NOMES = {
+    1: "Lei Ordinária",
+    3: "Emenda à Lei Orgânica",
+    4: "Lei Complementar",
+    6: "Decreto",
+    9: "Portaria",
+}
+TIPOS = {nome.casefold(): tipo for tipo, nome in NOMES.items()}
+TIPOS.update(
+    {
+        "lei": 1,
+        "lei ordinaria": 1,
+        "lc": 4,
+        "emenda a lei organica": 3,
+        "emenda à lei organica": 3,
+        "emenda a lei orgânica": 3,
+    }
+)
+TITULO = re.compile(
+    r"(?:(?P<tipo>lei complementar|lei ordin[áa]ria|lei|lc|decreto|portaria|emenda [àa] lei org[âa]nica)"
+    r"(?: municipal)?\s+)?(?:n(?:[.º°o]+|úmero|umero)?\s*)?(?P<numero>\d.*)",
+    re.IGNORECASE,
+)
+
+
+def referencia_norma(frase, tipo, ano):
+    """Normalize apenas identificações inteiras. Uma citação no corpo é outra consulta."""
+    titulo = TITULO.fullmatch(" ".join(frase.split()))
+    if not titulo:
+        return None
+    numero = NUMERO.fullmatch(titulo["numero"])
+    if not numero:
+        return None
+    if titulo["tipo"]:
+        especie = TIPOS[titulo["tipo"].casefold()]
+        if tipo is not None and tipo != especie:
+            raise ValueError("A espécie da norma diverge do filtro tipo.")
+        tipo = especie
+    if numero[3]:
+        if ano is not None and ano != int(numero[3]):
+            raise ValueError("O ano da norma diverge do filtro ano.")
+        ano = int(numero[3])
+    return chave_numero(numero), tipo, ano
+
+
+def hoje_brasilia():
+    return datetime.now(timezone(timedelta(hours=-3))).date()
+
+
+def complementar_pelo_diario(resposta, numero, tipo, ano):
+    """Consulta temporária. Nunca cria ficha nem altera o banco de legislação."""
+    hoje = hoje_brasilia()
+    desde = hoje - timedelta(days=6)
+    if ano is None or ano < desde.year or ano > hoje.year:
+        return
+    if tipo is not None and tipo not in NOMES:
+        return
+    info = resposta["diario_recente"] = {
+        "desde": desde.isoformat(),
+        "ate": hoje.isoformat(),
+        "fonte": "Diário Oficial de Vila Velha",
+        "indice_normas": resposta["gerado"],
+    }
+    try:
+        with closing(abrir_diario()) as db:
+            acervo = resumo_diario(db)
+            info["ultima_edicao_indexada"] = acervo["ultima"]
+            info["ultima_coleta"] = acervo["ultima_coleta_automatica"]
+            itens = db.execute(
+                """SELECT a.tipo,a.numero,a.ano,a.orgao,e.id AS id_edicao,e.numero AS edicao,
+                          e.data AS data_publicacao,p.pagina AS pagina_pdf,p.impressa AS pagina_impressa
+                   FROM publicacoes a JOIN edicoes e ON a.edicao=e.id
+                   JOIN paginas p ON p.edicao=a.edicao AND p.pagina=a.pagina
+                   WHERE a.numero=? AND a.ano=? AND (? IS NULL OR a.tipo=?)
+                     AND e.data BETWEEN ? AND ?
+                   ORDER BY e.data DESC,e.numero,a.tipo,a.orgao,p.pagina""",
+                (numero, ano, tipo, tipo, info["desde"], info["ate"]),
+            ).fetchall()
+    except (ValueError, sqlite3.Error, OSError):
+        info.update(
+            estado="indisponivel",
+            mensagem="O índice do Diário está indisponível. Consulte o portal oficial.",
+        )
+        return
+    if not itens:
+        info.update(
+            estado="sem_correspondencia",
+            mensagem=(
+                "Nenhum cabeçalho correspondente nas edições indexadas do período. "
+                "A cobertura pode ter lacunas. Confira a fonte municipal."
+            ),
+        )
+        return
+    info.update(
+        estado="publicacao_localizada",
+        mensagem=(
+            "Publicação localizada no Diário Oficial. A ficha ainda não foi localizada no índice "
+            "do Legislação Online consultado. Confira o ato na edição indicada. Vigência não verificada."
+        ),
+    )
+    for linha in itens:
+        especie = NOMES[linha["tipo"]]
+        orgao = " " + linha["orgao"] if linha["orgao"] else ""
+        fonte = fonte_diario(linha["data_publicacao"])
+        resposta["resultados"].append(
+            dict(
+                linha,
+                campo="publicacao_diario",
+                titulo=f"{especie}{orgao} {numero}/{ano}",
+                fonte=fonte,
+                origem=fonte,
+                id_norma=None,
+                ficha=None,
+                situacao=None,
+            )
+        )
+
+
 @mcp.tool(annotations=LEITURA)
 def buscar_trecho(
     frase: Annotated[str, Field(min_length=1, max_length=180)],
@@ -99,7 +222,9 @@ def buscar_trecho(
 ) -> dict[str, Any]:
     """Procure palavras consecutivas, sem exigir acentuação, em qualquer área municipal.
 
-    Em todos, use número/ano para localizar uma norma. Em corpo, encontre artigos e páginas.
+    Em todos, use espécie e número/ano, como Decreto 510/2026 ou 510/2026 com tipo=6.
+    Sem ficha, confira diario_recente e os resultados de publicação dos últimos sete dias.
+    Em corpo, encontre artigos e páginas.
     Em ementa, pesquise o resumo. Cada página contém até 20 ocorrências.
     Em clientes antigos, use o prefixo "diario:" para consultar publicações do Diário.
     """
@@ -112,8 +237,20 @@ def buscar_trecho(
             date(ano, 12, 31) if ano is not None else None,
             inicio,
         )
+    identificacao = referencia_norma(frase, tipo, ano) if campo == "todos" else None
+    if identificacao:
+        frase, tipo, ano = identificacao
     with closing(abrir(ARQUIVO)) as db:
-        return consultar(db, frase, campo, tipo, ano, situacao, id_norma, inicio, 20)
+        resposta = consultar(db, frase, campo, tipo, ano, situacao, id_norma, inicio, 20)
+    if (
+        identificacao
+        and not resposta["resultados"]
+        and inicio == 0
+        and situacao is None
+        and id_norma is None
+    ):
+        complementar_pelo_diario(resposta, *identificacao)
+    return resposta
 
 
 @mcp.tool(annotations=LEITURA)

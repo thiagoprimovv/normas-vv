@@ -92,6 +92,16 @@ Uma pergunta para testar após conectar
 | `pesquisar_diario` | `{"termo":"Portaria 600/2026","edicao":"2543"}` |
 | `ler_pagina_diario` | Use `id_edicao` e `pagina_pdf` retornados na ocorrência. |
 
+### Quando a norma ainda não está no catálogo
+
+Peça ao Normas VV que procure a norma por espécie, número e ano. Por exemplo, use `buscar_trecho` com `{"frase":"Decreto 510/2026"}` ou `{"frase":"510/2026","tipo":6}`. Informe a espécie para evitar confusão com uma portaria de mesmo número.
+
+1. O conector verifica primeiro o índice diário do Legislação Online. A ficha tem prioridade assim que aparece, inclusive quando ainda não tem texto.
+2. Quando não encontra a ficha, o conector verifica títulos de atos nas edições regulares e extras do Diário Oficial de hoje e dos seis dias anteriores, pelo horário de Brasília. Usa a data da edição para calcular o prazo. Uma referência no texto de outro ato não basta.
+3. Cada resultado com `campo="publicacao_diario"` traz a identificação do ato, a data, a edição, a página do PDF, a página impressa quando reconhecida e o link oficial do dia. O campo `diario_recente` informa o período verificado e o estado da busca. Confira a edição indicada antes de citar o ato.
+
+O Diário complementa a resposta sem alimentar o acervo de normas. A partir do oitavo dia, a publicação continua disponível na busca direta do Diário. A busca automática é restrita à primeira consulta de identificação por número e ano, no campo **Tudo**, sem filtro de situação ou ID. Buscas por palavras, ementa ou citações seguem consultando apenas as normas. Cabeçalhos com formatos incomuns podem ficar de fora.
+
 ### Diário Oficial pelo mesmo MCP
 
 > Localize a Portaria 600/2026 no Diário Oficial de Vila Velha de 10 de dezembro de 2026. Indique edição, página impressa, página do PDF, trecho e link oficial.

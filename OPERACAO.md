@@ -73,6 +73,10 @@ A cada 15 minutos, a rotina local verifica os metadados de importação, a últi
 
 A busca e a leitura usam exclusivamente os trechos filtrados. A lista de termos municipais e o padrão para referências de atos em `publicar_diario.py` limitam o texto e os números reproduzidos. Revise alterações com exemplos sintéticos e confira amostras filtradas. O filtro reduz o risco de exposição e também omite palavras de interesse público. Evite atribuir uma passagem a uma pessoa, inferir autoria pela proximidade ou tratar o resultado como cópia fiel do ato.
 
+O publicador identifica títulos de atos em linhas próprias e confere a abertura do texto antes de gravar a referência estruturada na tabela `publicacoes` do Diário. Só a identificação e a localização são gravadas nessa tabela. Na instalação de uma versão que altera essa estrutura, execute primeiro a unidade de publicação e verifique o índice do Diário antes de atualizar o servidor MCP.
+
+A consulta complementar usa os sete dias corridos até hoje em Brasília e é recalculada a cada busca de identificação sem ficha. O acervo de normas recebe dados exclusivamente da rotina do Legislação Online. O prazo de sete dias não aciona importação nem exclusão. A verificação a cada 15 minutos sincroniza a cópia pública do Diário com a coleta já existente, sem novas requisições ao portal.
+
 ## Verificar e recuperar
 
 ```sh

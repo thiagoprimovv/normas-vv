@@ -142,6 +142,111 @@ class TestDiario(unittest.TestCase):
             publicar_diario.criar(self.fonte, self.saida)
         self.assertEqual(original, self.saida.read_bytes())
 
+    def test_reconhecer_titulos(self):
+        exemplos = {
+            "DECRETO Nº 510/2026\nO PREFEITO MUNICIPAL DE VILA VELHA ... DECRETA": (
+                6,
+                "510",
+                2026,
+                "",
+            ),
+            "PORTARIA SEMED Nº 0236/2026\nRESOLVE": (9, "236", 2026, "SEMED"),
+            "LEI Nº 7.501, DE 14 DE DEZEMBRO DE 2026\nInstitui o programa\nArt. 1º": (
+                1,
+                "7501",
+                2026,
+                "",
+            ),
+            "LEI Nº 7.506 DE 14 DE DEZEMBRO DE 2026.\nAltera o art. 57\nFaço saber": (
+                1,
+                "7506",
+                2026,
+                "",
+            ),
+            "LEI COMPLEMENTAR Nº 129 DE 21 DE SETEMBRO DE \n2026.\nArt. 1º": (4, "129", 2026, ""),
+            "EMENDA À LEI ORGÂNICA Nº 4/2026\nArt. 1º": (3, "4", 2026, ""),
+        }
+        for texto, esperado in exemplos.items():
+            with self.subTest(texto=texto):
+                self.assertEqual(list(publicar_diario.identificar_publicacoes(texto)), [esperado])
+        for texto in (
+            "Ato fundamentado no DECRETO Nº 510/2026\nDECRETA",
+            "DECRETO Nº 510/2026, publicado anteriormente.\nArt. 1º",
+            "DECRETO Nº 510/2026\nApenas uma referência.",
+            "ERRATA\nDECRETO Nº 510/2026\nDECRETA",
+            "REPUBLICAÇÃO\nDECRETO Nº 510/2026\nDECRETA",
+            "LEI FEDERAL Nº 123/2026\nArt. 1º",
+            "LEI Nº 7.501, DE 31 DE FEVEREIRO DE 2026\nFaço saber",
+            "PORTARIA Nº 510/2026\nDECRETO Nº 511/2026\nTexto sem abertura.",
+        ):
+            self.assertFalse(list(publicar_diario.identificar_publicacoes(texto)))
+
+    def test_complemento_sete_dias(self):
+        catalogo = self.saida.with_name("normas.sqlite3")
+        with closing(sqlite3.connect(catalogo)) as db, db:
+            db.executescript("""
+                CREATE TABLE cobertura(json TEXT);
+                INSERT INTO cobertura VALUES('{"gerado":"2026-12-16T05:30:00-03:00"}');
+                CREATE TABLE normas(id,titulo,ementa,ficha,origem,consulta,leitura,tipo_texto,tipo,ano,
+                    dados,situacao,estado,numero,data_ato);
+                INSERT INTO normas(id,titulo,tipo,ano,numero) VALUES(1,'Portaria 510/2026',9,2026,'510');
+            """)
+        with closing(sqlite3.connect(self.fonte)) as db, db:
+            db.execute(
+                "UPDATE paginas SET texto=? WHERE edicao=?",
+                ("DECRETO Nº 510/2026\nDECRETA", self.chave_extra),
+            )
+            db.execute("UPDATE coletas SET novas=3")
+        publicar_diario.criar(self.fonte, self.saida)
+        antes = catalogo.read_bytes()
+        with (
+            patch.object(servidor, "ARQUIVO", catalogo),
+            patch.object(servidor, "hoje_brasilia", return_value=date(2026, 12, 16)) as hoje,
+        ):
+            normal = servidor.buscar_trecho("Portaria 510/2026")
+            self.assertEqual(normal["resultados"][0]["id_norma"], 1)
+            self.assertNotIn("diario_recente", normal)
+            r = servidor.buscar_trecho("Decreto nº 510/2026")
+            self.assertEqual(r, servidor.buscar_trecho("510/2026", tipo=6))
+            self.assertEqual(r, servidor.buscar_trecho("0510", tipo=6, ano=2026))
+            self.assertEqual(r["diario_recente"]["desde"], "2026-12-10")
+            p = r["resultados"][0]
+            self.assertEqual(p["edicao"], "2543 EXTRA")
+            self.assertEqual(p["data_publicacao"], "2026-12-10")
+            self.assertEqual(p["pagina_pdf"], 1)
+            self.assertEqual(p["pagina_impressa"], "6")
+            self.assertIsNone(p["id_norma"])
+            self.assertIsNone(p["situacao"])
+            self.assertIn("diariooficial.vilavelha.es.gov.br", p["fonte"])
+            for filtros in ({"inicio": 20}, {"situacao": "Em Vigor"}, {"id_norma": 1}):
+                self.assertNotIn(
+                    "diario_recente", servidor.buscar_trecho("510/2026", tipo=6, **filtros)
+                )
+            with self.assertRaises(ValueError):
+                servidor.buscar_trecho("Decreto 510/2026", tipo=9)
+            with self.assertRaises(ValueError):
+                servidor.buscar_trecho("Decreto 510/2026", ano=2025)
+            hoje.return_value = date(2026, 12, 17)
+            self.assertFalse(servidor.buscar_trecho("Decreto 510/2026")["resultados"])
+            self.assertTrue(servidor.listar_edicoes(edicao="2543 EXTRA")["edicoes"])
+            hoje.return_value = date(2026, 12, 9)
+            self.assertFalse(servidor.buscar_trecho("Decreto 510/2026")["resultados"])
+            hoje.return_value = self.dia
+            self.assertTrue(servidor.buscar_trecho("Decreto 510/2026")["resultados"])
+            self.assertEqual(antes, catalogo.read_bytes())
+            with patch.object(servidor, "DIARIO", catalogo.with_name("ausente.sqlite3")):
+                vazio = servidor.buscar_trecho("Decreto 510/2026")
+                self.assertEqual(vazio["diario_recente"]["estado"], "indisponivel")
+            with closing(sqlite3.connect(catalogo)) as db, db:
+                db.execute(
+                    "INSERT INTO normas(id,titulo,tipo,ano,numero) VALUES(2,'Decreto 510/2026',6,2026,'510')"
+                )
+            with patch.object(servidor, "abrir_diario", side_effect=AssertionError):
+                cadastrado = servidor.buscar_trecho("Decreto 510/2026")
+                self.assertEqual(cadastrado["resultados"][0]["id_norma"], 2)
+                self.assertNotIn("diario_recente", cadastrado)
+                self.assertFalse(servidor.buscar_trecho("Decreto 510/2019")["resultados"])
+
     def test_atualizacao(self):
         with closing(sqlite3.connect(self.fonte)) as db, db:
             db.execute(
