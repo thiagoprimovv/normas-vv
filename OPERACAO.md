@@ -58,6 +58,21 @@ Teste com `python verificar_mcp.py --url https://exemplo.org/normas-vv/mcp` a pa
 
 Quando o navegador pede HTML ao abrir o endereço MCP, o serviço devolve um redirecionamento temporário para a seção `#ia` do site. Em outra implantação, ajuste `SITE` em `servidor.py` e o endereço no guia. O teste de abertura no navegador verifica o guia. Use o cliente MCP para testar as ferramentas.
 
+## Publicar os trechos filtrados do Diário Oficial
+
+O conector público usa o arquivo `diario-publico.sqlite3` na mesma pasta da base de normas. Somente o publicador administrativo lê o acervo de origem. O MCP não recebe os PDFs, a base de origem, credenciais ou acesso à coleta. A API HTTP de normas mantém suas rotas originais. As instalações sem o índice do Diário continuam atendendo consultas de normas.
+
+O publicador espera um banco SQLite de edições já importadas com as tabelas `edicoes`, `paginas`, `busca` e `coletas`. O arquivo `test_diario_publico.py` documenta o formato mínimo com dados sintéticos. A coleta de edições é independente. Instale as duas unidades `normas-vv-publicar-diario` apenas se esse acervo existir.
+
+1. Instale `publicar_diario.py` em `/opt/normas-vv/app` e confira o suporte a FTS5 do Python do host.
+2. Crie `/etc/normas-vv/diario-publico.conf` com `FONTE_DIARIO=/caminho/privado/diario.sqlite3`. Mantenha o arquivo fora do repositório, acessível apenas ao administrador.
+3. Instale os arquivos `.service` e `.timer` correspondentes em `/etc/systemd/system/`. Execute `systemctl daemon-reload`, `systemctl start normas-vv-publicar-diario.service` e confira o registro da publicação antes de ativar `systemctl enable --now normas-vv-publicar-diario.timer`.
+4. Verifique `consultar_cobertura` e `listar_edicoes`. Compare a data da última coleta, a última edição importada e a geração do índice público. Verifique edições extras separadamente.
+
+A cada 15 minutos, a rotina local verifica os metadados de importação, a última coleta e a versão do filtro. A rotina abre a origem em modo de leitura, copia apenas campos selecionados, valida a paginação e o FTS5 e substitui o arquivo de uma só vez. Em caso de falha, investigue `journalctl -u normas-vv-publicar-diario.service`. O índice anterior permanece disponível. Para corrigir uma extração sem alterar os metadados, atualize a marca da coleta de origem ou a versão do filtro e execute a unidade de publicação novamente.
+
+A busca e a leitura usam exclusivamente os trechos filtrados. A lista de termos municipais e o padrão para referências de atos em `publicar_diario.py` limitam o texto e os números reproduzidos. Revise alterações com exemplos sintéticos e confira amostras filtradas. O filtro reduz o risco de exposição e também omite palavras de interesse público. Evite atribuir uma passagem a uma pessoa, inferir autoria pela proximidade ou tratar o resultado como cópia fiel do ato.
+
 ## Verificar e recuperar
 
 ```sh

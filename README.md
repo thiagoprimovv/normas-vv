@@ -73,7 +73,7 @@ Se o ZIP aparecer como “Somente desktop”, cadastre a conexão direta. A disp
 
 1. Abra [Plugins no ChatGPT](https://chatgpt.com/plugins), clique em **+** e escolha **Adicionar servidor MCP personalizado** (*Add custom MCP server*).
 2. Informe o nome **Normas VV**. Em **Conexão**, cole o endereço acima e selecione **Sem autenticação**.
-3. Leia o aviso e, se concordar, escolha **Criar como plugin**. Confira as quatro ferramentas abaixo e instale o plugin.
+3. Leia o aviso e, se concordar, escolha **Criar como plugin**. Confira as sete ferramentas abaixo e instale o plugin.
 4. Abra uma nova conversa, digite **@** e selecione **Normas VV**. Para testar, pergunte em qual artigo da Lei Complementar 128/2026 aparece “transporte coletivo”. Verifique se o resultado inclui o [art. 41](https://thiagoprimovv.github.io/normas-vv/?q=transporte+coletivo&campo=corpo&tipo=4&ano=2026).
 
 Consulte o [guia da OpenAI](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) para conferir as permissões e o processo de conexão. O conector consulta a mesma edição pública do site e só oferece operações de leitura. Para pesquisar diretamente em um navegador, use a [página de consulta](https://thiagoprimovv.github.io/normas-vv/). Evite incluir dados pessoais ou documentos internos em consultas ao serviço público.
@@ -88,6 +88,19 @@ Uma pergunta para testar após conectar
 | `listar_normas` | `{"tipo":6,"ano":2025}` |
 | `buscar_trecho` | `{"frase":"transporte coletivo","campo":"corpo","tipo":4,"ano":2026}` |
 | `ler_artigo` | `{"id_norma":54193,"artigo":"41"}` |
+| `listar_edicoes` | `{"desde":"2026-12-10","ate":"2026-12-10"}` |
+| `pesquisar_diario` | `{"termo":"Portaria 600/2026","edicao":"2543"}` |
+| `ler_pagina_diario` | Use `id_edicao` e `pagina_pdf` retornados na ocorrência. |
+
+### Diário Oficial pelo mesmo MCP
+
+> Localize a Portaria 600/2026 no Diário Oficial de Vila Velha de 10 de dezembro de 2026. Indique edição, página impressa, página do PDF, trecho e link oficial.
+
+O exemplo está na [edição 2.543, de 10/12/2026](https://diariooficial.vilavelha.es.gov.br/Default.aspx?dataInicial=10%2F12%2F2026&dataFinal=10%2F12%2F2026), página impressa 6 e página 10 do PDF. Confira o número ao abrir o portal pelo dia. Uma edição extra é identificada separadamente, por exemplo `2543 EXTRA`.
+
+Se o cliente ainda exibir quatro ferramentas, peça para executar `buscar_trecho` com `{"frase":"diario:Portaria 600/2026"}`. O prefixo também aceita o filtro `ano`. A consulta ao Diário está disponível no MCP. A pesquisa do site e o download do SQLite de normas continuam separados do Diário.
+
+Use `consultar_cobertura` ou `listar_edicoes` para conferir as datas do índice do Diário e da última coleta. Consulte períodos com datas inclusivas e continue com `inicio=proximo_inicio`. Uma página pode tratar de vários atos. Colchetes destacam palavras encontradas, e reticências indicam cortes. O índice conserva referências de atos e trechos com vocabulário municipal selecionado. Isso reduz a exposição de dados pessoais e também limita a busca. A ausência de resultados não comprova ausência de publicação. Sempre confira o [Diário Oficial](https://diariooficial.vilavelha.es.gov.br/).
 
 ## API de leitura
 
@@ -113,6 +126,6 @@ WHERE pesquisa MATCH 'corpo : "transporte coletivo"';
 
 Para usar o MCP, coloque `normas.sqlite3` junto a `servidor.py`. Em um ambiente virtual com Python 3.11 ou superior, execute `python -m pip install -r requirements.txt`. No cliente MCP, use o caminho absoluto do Python desse ambiente como comando e o caminho de `servidor.py` como argumento. O transporte é `stdio` e o banco é aberto somente para leitura.
 
-Após instalar as dependências, use `python verificar_mcp.py` para testar o acervo local ou `python verificar_mcp.py --url https://y2ctrp.easypanel.host/normas-vv/mcp` para conferir o serviço remoto. Os testes consultam as quatro ferramentas e usam registros de referência de Vila Velha.
+Após instalar as dependências, use `python verificar_mcp.py` para testar o acervo local ou `python verificar_mcp.py --url https://y2ctrp.easypanel.host/normas-vv/mcp` para conferir o serviço remoto. O teste remoto verifica as sete ferramentas. O teste local consulta apenas as normas se o índice separado do Diário estiver ausente.
 
 Veja as [instruções de operação](OPERACAO.md) para reproduzir a coleta. Os testes locais rodam com `python -m unittest -v` e usam dados sintéticos. O [piloto de oito normas](https://github.com/thiagoprimovv/normas-vila-velha) continua separado.

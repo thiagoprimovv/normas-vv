@@ -1,0 +1,10 @@
+[Unit]
+Description=Conferir novas edições para o MCP Normas VV
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=15min
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

@@ -10,11 +10,12 @@ from mcp.client.stdio import stdio_client
 from mcp.client.streamable_http import streamable_http_client
 
 
-async def conferir(entrada, saida):
+async def conferir(entrada, saida, remoto=False):
     async with ClientSession(entrada, saida) as cliente:
         await cliente.initialize()
         ferramentas = (await cliente.list_tools()).tools
         esperadas = {"consultar_cobertura", "listar_normas", "buscar_trecho", "ler_artigo"}
+        esperadas.update(("listar_edicoes", "pesquisar_diario", "ler_pagina_diario"))
         assert {f.name for f in ferramentas} == esperadas
         assert all(f.annotations and f.annotations.readOnlyHint for f in ferramentas)
 
@@ -47,12 +48,31 @@ async def conferir(entrada, saida):
             for r in artigo["ocorrencias"]
         )
         print("Leitura confirmada", item["titulo"], "art.", item["artigo"])
+        if cobertura["diario"].get("disponivel") is False:
+            if remoto:
+                raise RuntimeError("Índice do Diário ausente no servidor publicado")
+            print("Sem índice local do Diário. Verificadas apenas as consultas de normas.")
+            return
+        periodo = {"desde": "2026-12-10", "ate": "2026-12-10"}
+        edicoes = await chamar("listar_edicoes", **periodo)
+        assert {"2543", "2543 EXTRA"} <= {e["numero"] for e in edicoes["edicoes"]}
+        diario = await chamar(
+            "pesquisar_diario", termo="Portaria 600/2026", edicao="2543", **periodo
+        )
+        hit = next(i for i in diario["ocorrencias"] if i["pagina_pdf"] == 10)
+        assert hit["pagina_impressa"] == "6"
+        pagina = await chamar("ler_pagina_diario", id_edicao=hit["id_edicao"], pagina_pdf=10)
+        assert "600/2026" in pagina["trecho"] and pagina["numero"] == "2543"
+        assert pagina["fonte"].startswith("https://diariooficial.vilavelha.es.gov.br/")
+        legado = await chamar("buscar_trecho", frase="diario:Portaria 600/2026", ano=2026)
+        assert any(i["id_edicao"] == hit["id_edicao"] for i in legado["ocorrencias"])
+        print("Diário", diario["cobertura"]["edicoes"], "edições. Edição 2543, p. 6, PDF 10.")
 
 
 async def executar(url):
     if url:
         async with streamable_http_client(url) as (entrada, saida, _):
-            await conferir(entrada, saida)
+            await conferir(entrada, saida, remoto=True)
     else:
         params = StdioServerParameters(
             command=sys.executable, args=[str(Path(__file__).with_name("servidor.py").resolve())]

@@ -1,0 +1,16 @@
+[Unit]
+Description=Atualizar trechos públicos do Diário Oficial de Vila Velha
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/normas-vv/diario-publico.conf
+ExecStart=/usr/bin/python3 -B /opt/normas-vv/app/publicar_diario.py ${FONTE_DIARIO} /opt/normas-vv/publico/diario-publico.sqlite3
+TimeoutStartSec=10min
+Nice=10
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/normas-vv/publico

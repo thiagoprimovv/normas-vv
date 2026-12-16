@@ -204,7 +204,15 @@ class TestMCP(unittest.TestCase):
             self.assertEqual(resposta.status_code, 200)
             self.assertEqual(
                 {f["name"] for f in resposta.json()["result"]["tools"]},
-                {"consultar_cobertura", "listar_normas", "buscar_trecho", "ler_artigo"},
+                {
+                    "consultar_cobertura",
+                    "listar_normas",
+                    "buscar_trecho",
+                    "ler_artigo",
+                    "listar_edicoes",
+                    "pesquisar_diario",
+                    "ler_pagina_diario",
+                },
             )
 
 
